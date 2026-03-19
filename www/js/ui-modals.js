@@ -1,4 +1,36 @@
 // --- ui-modals.js ---
+let currentCoverColor = [40, 40, 40];
+
+const getAverageColor = (imgElement) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = imgElement.width || 100;
+    canvas.height = imgElement.height || 100;
+    ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+    let data;
+    try {
+        data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    } catch(e) { return [40, 40, 40]; }
+    
+    let r = 0, g = 0, b = 0, count = 0;
+    for (let i = 0; i < data.length; i += 16) { 
+        r += data[i]; g += data[i+1]; b += data[i+2];
+        count++;
+    }
+    return [Math.floor(r/count), Math.floor(g/count), Math.floor(b/count)];
+};
+
+const applyDynamicTheme = (rgbArr) => {
+    if (localStorage.getItem("ocatech-theme") === 'dynamic') {
+        const [r, g, b] = rgbArr || [40, 40, 40];
+        document.body.style.background = `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, 0.8), rgba(${Math.max(0, r-40)}, ${Math.max(0, g-40)}, ${Math.max(0, b-40)}, 1))`;
+        document.body.style.backgroundSize = "cover";
+        document.body.style.backgroundAttachment = "fixed";
+    } else {
+        document.body.style.background = '';
+    }
+};
+
 const toggleSidebar = () => {
     sidebar.classList.toggle("active");
     sidebarOverlay.classList.toggle("active");

@@ -1,5 +1,7 @@
 // --- audio-engine.js ---
 const formatTime = (s) => (isNaN(s) || s < 0) ? "00:00" : `${Math.floor(s / 60).toString().padStart(2, '0')}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
+let currentArtist = "OcaTech Player";
+let currentCover = "";
 
 const setupFallbackAudio = () => {
     if (!fallbackAudio) {
@@ -44,10 +46,12 @@ const playTrack = (index) => {
         if (recentlyPlayed.length > 10) recentlyPlayed.pop();
         localStorage.setItem("ocatech-history", JSON.stringify(recentlyPlayed));
     }
-    
     fileNameContainer.textContent = track.name;
-    renderPlaylist();
-    updateControls();
+    artistNameSpan.style.display = "none";
+    coverArtImg.style.display = "none";
+    if (currentCover && currentCover.startsWith("blob:")) URL.revokeObjectURL(currentCover);
+    currentArtist = "OcaTech Player";
+    currentCover = "";
     
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: "OcaTech Player" });
@@ -56,6 +60,51 @@ const playTrack = (index) => {
         navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
         navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
     }
+
+    if (window.jsmediatags) {
+        window.jsmediatags.read(track.file, {
+            onSuccess: function(tag) {
+                const tags = tag.tags;
+                if (tags.title) fileNameContainer.textContent = tags.title;
+                if (tags.artist) {
+                    currentArtist = tags.artist;
+                    artistNameSpan.textContent = tags.artist;
+                    artistNameSpan.style.display = "block";
+                }
+                if (tags.picture) {
+                    const data = tags.picture.data;
+                    const format = tags.picture.format;
+                    const blob = new Blob([new Uint8Array(data)], { type: format });
+                    currentCover = URL.createObjectURL(blob);
+                    coverArtImg.src = currentCover;
+                    coverArtImg.style.display = "block";
+                    coverArtImg.onload = () => {
+                        if (typeof getAverageColor === 'function') {
+                            currentCoverColor = getAverageColor(coverArtImg);
+                            if (typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
+                        }
+                    };
+                } else {
+                    currentCoverColor = [40, 40, 40];
+                    if (typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
+                }
+                
+                if ('mediaSession' in navigator) {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: tags.title || track.name,
+                        artist: tags.artist || "Unknown Artist",
+                        artwork: currentCover ? [{ src: currentCover, sizes: '512x512', type: tags.picture.format }] : []
+                    });
+                }
+                updateMusicControls(!audio.paused);
+                renderPlaylist();
+            },
+            onError: function(error) { console.log("ID3 Error:", error); }
+        });
+    }
+
+    renderPlaylist();
+    updateControls();
 };
 
 const playNext = () => {
@@ -129,10 +178,11 @@ const renderPlaylist = (filter = "") => {
 
 const updateMusicControls = (isPlaying) => {
     if (window.MusicControls && (playlist[currentIndex] || audio.src)) {
-        const title = playlist[currentIndex] ? playlist[currentIndex].name : "Live Stream";
+        const title = playlist[currentIndex] ? (fileNameContainer.textContent !== "OcaTech Player" ? fileNameContainer.textContent : playlist[currentIndex].name) : "Live Stream";
         MusicControls.create({
             track: title,
-            artist: "OcaTech Player",
+            artist: currentArtist,
+            cover: currentCover,
             isPlaying: isPlaying,
             dismissable: true,
             hasPrev: playlist.length > 1,

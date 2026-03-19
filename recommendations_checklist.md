@@ -37,13 +37,13 @@
 # Phase 2: Premium Enhancements & UX Polish
 
 ## 8. Metadata Parsing (ID3 Tags) & Album Art
-- [ ] Implement `jsmediatags` (or similar) to parse genuine song metadata when a user adds a `.mp3` file.
-- [ ] Display the extracted Song Title, Artist name, and extract the encoded Album Art/Cover Image to replace the default track UI icon.
-- [ ] Send the real Title, Artist, and Cover Image natively to the Android Lockscreen Music Controls plugin for a genuine premium feel!
+- [x] Implement `jsmediatags` (or similar) to parse genuine song metadata when a user adds a `.mp3` file.
+- [x] Display the extracted Song Title, Artist name, and extract the encoded Album Art/Cover Image to replace the default track UI icon.
+- [x] Send the real Title, Artist, and Cover Image natively to the Android Lockscreen Music Controls plugin for a genuine premium feel!
 
 ## 9. Next-Gen Dynamic App Theming
-- [ ] If Album Art is detected, run an algorithm to extract the dominant background color from the image!
-- [ ] Add a "Dynamic" theme that automatically morphs the App's Glassmorphism CSS gradients and accent colors to elegantly match the currently playing song's cover art (exactly like Spotify does).
+- [x] If Album Art is detected, run an algorithm to extract the dominant background color from the image!
+- [x] Add a "Dynamic" theme that automatically morphs the App's Glassmorphism CSS gradients and accent colors to elegantly match the currently playing song's cover art (exactly like Spotify does).
 
 ## 10. Native Haptic Feedback UX
 - [ ] Install `cordova-plugin-vibration`.

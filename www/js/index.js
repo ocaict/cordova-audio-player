@@ -14,6 +14,8 @@ const progressBar = document.querySelector(".progress-bar");
 const currentTimeSpan = document.querySelector(".current-time");
 const durationSpan = document.querySelector(".duration");
 const fileNameContainer = document.querySelector(".file-name");
+const artistNameSpan = document.querySelector("#artist-name");
+const coverArtImg = document.querySelector("#cover-art");
 const playlistItemsUl = document.querySelector("#playlist-items");
 const loadStreamBtn = document.querySelector("#load-stream-btn");
 const clearPlaylistBtn = document.querySelector("#clear-playlist");
@@ -178,6 +180,7 @@ themeBtns.forEach(btn => btn.addEventListener("click", () => {
     document.body.className = theme === 'blue' ? '' : `theme-${theme}`;
     themeBtns.forEach(b => b.classList.toggle("active", b === btn));
     localStorage.setItem("ocatech-theme", theme);
+    if (typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
     closeModal();
 }));
 
@@ -186,6 +189,7 @@ if (savedTheme && savedTheme !== 'blue') {
     document.body.className = `theme-${savedTheme}`;
     themeBtns.forEach(b => b.classList.toggle("active", b.dataset.theme === savedTheme));
 }
+if (savedTheme === 'dynamic' && typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
 
 const savedEcho = JSON.parse(localStorage.getItem("ocatech-echo"));
 if (savedEcho) {

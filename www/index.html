@@ -89,6 +89,10 @@
             <span>Green Emerald</span>
             <div class="color-dot" style="background: #10b981;"></div>
           </button>
+          <button class="theme-btn" data-theme="dynamic">
+            <span>Dynamic (Cover Art)</span>
+            <div class="color-dot" style="background: linear-gradient(135deg, #ff9a9e, #fecfef, #a18cd1);"></div>
+          </button>
         </div>
       </div>
     </div>
@@ -208,7 +212,13 @@
       
       <div class="details-container">
         <canvas id="visualizer"></canvas>
-        <p class="file-name">OcaTech Player</p>
+        <div class="track-info" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 2; position: relative; pointer-events: none;">
+          <img id="cover-art" src="" alt="Album Art" style="display: none; width: 150px; height: 150px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4); object-fit: cover;" />
+          <div class="track-text" style="text-align: center;">
+            <p class="file-name">OcaTech Player</p>
+            <p class="artist-name" id="artist-name" style="display: none; font-size: 1rem; opacity: 0.8; margin-top: 4px; font-weight: 300;"></p>
+          </div>
+        </div>
       </div>
 
       <div class="progress-bar-container">
@@ -289,6 +299,7 @@
     </div>
   </nav>
 <script src="cordova.js"></script>
+  <script src="./js/jsmediatags.min.js"></script>
   <script src="./js/ui-modals.js"></script>
   <script src="./js/visualizer.js"></script>
   <script src="./js/audio-engine.js"></script>
