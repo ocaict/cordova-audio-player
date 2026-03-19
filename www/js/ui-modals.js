@@ -81,11 +81,14 @@ const closeModal = () => {
 };
 
 const toggleSearch = () => {
-    searchOverlay.classList.toggle("active");
-    if (searchOverlay.classList.contains("active")) {
-        searchInput.focus();
+    const isVisible = searchOverlay.classList.contains("active");
+    if (!isVisible) {
+        searchOverlay.classList.add("active");
+        setTimeout(() => searchInput.focus(), 300);
     } else {
+        searchOverlay.classList.remove("active");
         searchInput.value = "";
+        if (typeof radioResults !== 'undefined') radioResults.style.display = "none";
         renderPlaylist();
     }
 };

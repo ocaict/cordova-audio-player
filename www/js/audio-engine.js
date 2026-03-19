@@ -26,6 +26,64 @@ const toggleLyrics = () => {
     lyricsToggleBtn.classList.toggle("active", !isVisible);
 };
 
+const searchRadio = async (query) => {
+    if (!query || query.length < 2) return;
+    radioResults.innerHTML = `<p style="text-align: center; opacity: 0.5; font-size: 0.85rem; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Worldwide scan...</p>`;
+    try {
+        const res = await fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(query)}?limit=40`);
+        const data = await res.json();
+        renderRadioResults(data);
+    } catch (e) {
+        radioResults.innerHTML = `<p style="text-align: center; color: #ff3b30; font-size: 0.85rem; padding: 20px;">Connection issue. Try again later.</p>`;
+    }
+};
+
+const renderRadioResults = (stations) => {
+    radioResults.innerHTML = "";
+    if (stations.length === 0) {
+        radioResults.innerHTML = `<p style="text-align: center; opacity: 0.5; font-size: 0.85rem; padding: 20px;">No stations found.</p>`;
+        return;
+    }
+    stations.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "playlist-item";
+        div.style.marginBottom = "8px";
+        div.style.border = "1px solid rgba(255,255,255,0.05)";
+        div.innerHTML = `
+            <div style="width: 38px; height: 38px; background: rgba(255,255,255,0.05); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; overflow: hidden;">
+                <img src="${s.favicon || ''}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" style="width: 100%; height: 100%; object-fit: cover;">
+                <i class="fa-solid fa-tower-broadcast" style="display: none; opacity: 0.3;"></i>
+            </div>
+            <div style="flex: 1; overflow: hidden;">
+                <p style="font-weight: 800; font-size: 0.85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${s.name}</p>
+                <p style="font-size: 0.7rem; opacity: 0.5; margin: 2px 0 0;">${s.country} • ${s.tags ? s.tags.split(',')[0] : 'Radio'}</p>
+            </div>
+            <i class="fa-solid fa-circle-play" style="color: var(--primary-color); font-size: 1.2rem;"></i>
+        `;
+        div.onclick = () => playRadioStream(s);
+        radioResults.appendChild(div);
+    });
+};
+
+const playRadioStream = (station) => {
+    if (!audioContext) initVisualizer();
+    if (audioContext.state === 'suspended') audioContext.resume();
+
+    fadeAudioOut(() => {
+        primaryAudio.src = station.url_resolved || station.url;
+        fileNameContainer.textContent = station.name;
+        artistNameSpan.textContent = "Live from " + station.country;
+        artistNameSpan.style.display = "block";
+        coverArtImg.src = station.favicon || '';
+        coverArtImg.style.display = station.favicon ? "block" : "none";
+        currentIndex = -1; // Reset playlist index
+        renderPlaylist();
+        fadeAudioIn();
+        toggleSearch(); // auto close search overlay
+    });
+};
+
+
 const fadeAudioOut = (callback) => {
     const tgt = primaryAudio;
     const gainNode = (tgt === audio) ? player1Gain : player2Gain;

@@ -24,6 +24,9 @@ const lyricsToggleBtn = document.querySelector("#lyrics-toggle-btn");
 const lyricsOverlay = document.querySelector("#lyrics-overlay");
 const lyricsContent = document.querySelector("#lyrics-content");
 const lyricsLoader = document.querySelector("#lyrics-loader");
+const radioResults = document.querySelector("#radio-results");
+const searchTypeLocalBtn = document.querySelector("#search-type-local");
+const searchTypeRadioBtn = document.querySelector("#search-type-radio");
 
 const hamburgerBtn = document.querySelector("#hamburger-menu");
 const sidebar = document.querySelector("#sidebar");
@@ -115,7 +118,34 @@ effectsModalOverlay.addEventListener("click", (e) => e.target === effectsModalOv
 
 searchToggleBtn.addEventListener("click", toggleSearch);
 closeSearchBtn.addEventListener("click", toggleSearch);
-searchInput.addEventListener("input", (e) => renderPlaylist(e.target.value));
+searchTypeLocalBtn.addEventListener("click", () => {
+    searchMode = "local";
+    searchTypeLocalBtn.classList.add("active");
+    searchTypeRadioBtn.classList.remove("active");
+    searchInput.placeholder = "Search playlist...";
+    radioResults.style.display = "none";
+    renderPlaylist(searchInput.value);
+});
+
+searchTypeRadioBtn.addEventListener("click", () => {
+    searchMode = "radio";
+    searchTypeRadioBtn.classList.add("active");
+    searchTypeLocalBtn.classList.remove("active");
+    searchInput.placeholder = "Station, Genre, or Country...";
+    radioResults.style.display = "block";
+    if (searchInput.value) searchRadio(searchInput.value);
+});
+
+let searchTimeout;
+searchInput.addEventListener("input", (e) => {
+    const q = e.target.value;
+    if (searchMode === "local") {
+        renderPlaylist(q);
+    } else {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => searchRadio(q), 500);
+    }
+});
 
 tabItems.forEach(tab => {
     tab.addEventListener("click", () => {

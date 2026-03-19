@@ -37,3 +37,4 @@ let currentCoverColor = [40, 40, 40];
 let currentObjectURL = null;
 let currentObjectURL2 = null;
 let fallbackAudio = null;
+let searchMode = "local"; // local or radio

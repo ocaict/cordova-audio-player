@@ -25,8 +25,17 @@
 
   <div class="search-overlay" id="search-overlay-bar">
     <div class="search-container">
-      <input type="text" id="playlist-search" placeholder="Search playlist..." />
-      <button id="close-search" aria-label="Close Search"><i class="fa-solid fa-xmark"></i></button>
+      <div class="search-type-toggle" style="display: flex; gap: 10px; margin-bottom: 20px; width: 100%;">
+        <button class="theme-btn active" id="search-type-local" style="flex: 1; padding: 10px; font-size: 0.8rem;"><i class="fa-solid fa-list-ul"></i> Local</button>
+        <button class="theme-btn" id="search-type-radio" style="flex: 1; padding: 10px; font-size: 0.8rem;"><i class="fa-solid fa-tower-broadcast"></i> Online Radio</button>
+      </div>
+      <div style="display: flex; width: 100%; gap: 10px; align-items: center;">
+        <input type="text" id="playlist-search" placeholder="Search playlist..." style="flex: 1;" />
+        <button id="close-search" aria-label="Close Search" style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 50%; border: 1px solid rgba(255,255,255,0.1); color: white;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="radio-results" style="display: none; width: 100%; max-height: 400px; overflow-y: auto; margin-top: 20px;">
+        <p style="text-align: center; opacity: 0.5; font-size: 0.85rem; padding: 20px;">Enter a station name, genre, or country to browse results.</p>
+      </div>
     </div>
   </div>
 
