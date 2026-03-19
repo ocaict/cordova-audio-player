@@ -50,6 +50,8 @@ const effectsModalOverlay = document.querySelector("#effects-modal-overlay");
 const echoToggle = document.querySelector("#echo-toggle");
 const echoDelay = document.querySelector("#echo-delay");
 const echoFeedback = document.querySelector("#echo-feedback");
+const crossfadeSlider = document.querySelector("#crossfade-duration");
+const crossfadeValueDisplay = document.querySelector("#crossfade-value");
 
 const libModalOverlay = document.querySelector("#library-modal-overlay");
 const libTotalTracks = document.querySelector("#lib-total-tracks");
@@ -73,6 +75,14 @@ let repeatMode = 0;
 let recentlyPlayed = JSON.parse(localStorage.getItem("ocatech-history")) || [];
 const audio = new Audio();
 audio.crossOrigin = "anonymous";
+const audio2 = new Audio();
+audio2.crossOrigin = "anonymous";
+let crossfadeDuration = parseInt(localStorage.getItem("ocatech-crossfade")) || 0;
+let activePlayer = 1; // 1 or 2
+let primaryAudio = audio; // pointer
+let secondaryAudio = audio2; 
+let player1Source, player2Source;
+let currentObjectURL2 = null;
 let fallbackAudio = null;
 let sleepInterval = null;
 let timeLeft = 0;
@@ -162,6 +172,16 @@ echoFeedback.addEventListener("input", (e) => {
     if (feedbackNode) feedbackNode.gain.value = parseFloat(e.target.value);
     saveEchoState();
 });
+
+crossfadeSlider.addEventListener("input", (e) => {
+    crossfadeDuration = parseInt(e.target.value);
+    crossfadeValueDisplay.textContent = `${crossfadeDuration}s`;
+    localStorage.setItem("ocatech-crossfade", crossfadeDuration);
+});
+
+// Init value from storage
+crossfadeSlider.value = crossfadeDuration;
+crossfadeValueDisplay.textContent = `${crossfadeDuration}s`;
 
 libExportBtn.addEventListener("click", () => {
     if (playlist.length === 0) return alert("Playlist is empty.");

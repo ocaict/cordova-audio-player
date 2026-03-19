@@ -1,7 +1,8 @@
 // --- visualizer.js ---
 let audioContext;
 let analyser;
-let source;
+let source, source2;
+let player1Gain, player2Gain;
 let filters = [];
 let delayNode, feedbackNode, echoGainNode, masterFadeNode;
 const frequencies = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
@@ -13,8 +14,22 @@ const initVisualizer = () => {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
     analyser = audioContext.createAnalyser();
     source = audioContext.createMediaElementSource(audio);
+    source2 = audioContext.createMediaElementSource(audio2);
+
+    player1Gain = audioContext.createGain();
+    player2Gain = audioContext.createGain();
+    player1Gain.gain.value = 1;
+    player2Gain.gain.value = 0;
+
+    source.connect(player1Gain);
+    source2.connect(player2Gain);
     
-    let prevFilter = source;
+    // Create an internal merge node or just connect both to first filter
+    const mergeInput = audioContext.createGain(); 
+    player1Gain.connect(mergeInput);
+    player2Gain.connect(mergeInput);
+
+    let prevFilter = mergeInput;
     const currentEq = JSON.parse(localStorage.getItem("ocatech-eq")) || {};
     frequencies.forEach((freq, i) => {
         const filter = audioContext.createBiquadFilter();
@@ -49,7 +64,7 @@ const initVisualizer = () => {
     analyser.fftSize = 256;
     const draw = () => {
         animationId = requestAnimationFrame(draw);
-        if (audio.paused || document.hidden) return;
+        if ((audio.paused && audio2.paused) || document.hidden) return;
         
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         

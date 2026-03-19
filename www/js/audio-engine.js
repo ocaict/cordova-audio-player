@@ -2,184 +2,205 @@
 const formatTime = (s) => (isNaN(s) || s < 0) ? "00:00" : `${Math.floor(s / 60).toString().padStart(2, '0')}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
 let currentArtist = "OcaTech Player";
 let currentCover = "";
+let isTransitioning = false;
 
 const fadeAudioOut = (callback) => {
-    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && audioContext && !audio.paused && audio.src) {
-        if (audioContext.state === 'suspended') audioContext.resume();
+    const tgt = primaryAudio;
+    const gainNode = (tgt === audio) ? player1Gain : player2Gain;
+    
+    if (typeof audioContext !== 'undefined' && gainNode && !tgt.paused) {
         const now = audioContext.currentTime;
-        masterFadeNode.gain.cancelScheduledValues(now);
-        masterFadeNode.gain.setValueAtTime(masterFadeNode.gain.value, now);
-        masterFadeNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-        setTimeout(() => { audio.pause(); if(callback) callback(); }, 300);
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        setTimeout(() => { 
+            tgt.pause(); 
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            if(callback) callback(); 
+        }, 400);
     } else {
-        audio.pause(); if(callback) callback();
+        tgt.pause(); if(callback) callback();
     }
 };
 
 const fadeAudioIn = () => {
-    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && audioContext) {
+    const tgt = primaryAudio;
+    const gainNode = (tgt === audio) ? player1Gain : player2Gain;
+
+    if (typeof audioContext !== 'undefined' && gainNode) {
         if (audioContext.state === 'suspended') audioContext.resume();
         const now = audioContext.currentTime;
-        masterFadeNode.gain.cancelScheduledValues(now);
-        masterFadeNode.gain.setValueAtTime(0.01, now);
-        masterFadeNode.gain.exponentialRampToValueAtTime(1, now + 0.5);
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(0.001, now);
+        gainNode.gain.exponentialRampToValueAtTime(1, now + 0.4);
     }
-    audio.play().catch(e => console.log(e));
+    tgt.play().catch(e => console.log("Play error:", e));
 };
 
-const setupFallbackAudio = () => {
-    if (!fallbackAudio) {
-        fallbackAudio = new Audio();
-        fallbackAudio.addEventListener("playing", () => {
-            playPauseBtn.innerHTML = `<i class="fa-solid fa-pause"></i>`;
-            playPauseBtn.classList.add("playing");
-            if (typeof updateMusicControls === 'function') updateMusicControls(true);
-        });
-        fallbackAudio.addEventListener("pause", () => {
-            playPauseBtn.innerHTML = `<i class="fa-solid fa-play"></i>`;
-            playPauseBtn.classList.remove("playing");
-            if (window.MusicControls) MusicControls.updateIsPlaying(false);
-        });
-        fallbackAudio.addEventListener("timeupdate", () => {
-            if (fallbackAudio.duration) { 
-                progressBar.value = (fallbackAudio.currentTime / fallbackAudio.duration) * 100;
-                currentTimeSpan.textContent = formatTime(fallbackAudio.currentTime);
+const setupPlayerListeners = (player) => {
+    player.addEventListener("playing", () => {
+        if (player !== primaryAudio) return;
+        playPauseBtn.innerHTML = `<i class="fa-solid fa-pause"></i>`;
+        playPauseBtn.classList.add("playing");
+        updateMusicControls(true);
+    });
+
+    player.addEventListener("pause", () => {
+        if (player !== primaryAudio) return;
+        playPauseBtn.innerHTML = `<i class="fa-solid fa-play"></i>`;
+        playPauseBtn.classList.remove("playing");
+        if (window.MusicControls) MusicControls.updateIsPlaying(false);
+    });
+
+    player.addEventListener("timeupdate", () => {
+        if (player !== primaryAudio) return;
+        if (player.duration) {
+            progressBar.value = (player.currentTime / player.duration) * 100;
+            currentTimeSpan.textContent = formatTime(player.currentTime);
+            
+            // --- Auto Crossfade Trigger ---
+            if (crossfadeDuration > 0 && !isTransitioning && (player.duration - player.currentTime) <= crossfadeDuration) {
+                console.log("Auto-triggering crossfade to next track...");
+                playNext(true); // true means 'isCrossfade'
             }
-        });
-        fallbackAudio.addEventListener("loadedmetadata", () => durationSpan.textContent = formatTime(fallbackAudio.duration));
-        fallbackAudio.addEventListener("ended", () => {
-            if (repeatMode === 1) { fallbackAudio.currentTime = 0; fallbackAudio.play(); } 
-            else { playNext(); }
-        });
-    }
+        }
+    });
+
+    player.addEventListener("loadedmetadata", () => {
+        if (player !== primaryAudio) return;
+        durationSpan.textContent = formatTime(player.duration);
+    });
+
+    player.addEventListener("ended", () => {
+        if (player !== primaryAudio) return;
+        if (repeatMode === 1) {
+            player.currentTime = 0;
+            player.play();
+        } else {
+            playNext();
+        }
+    });
 };
 
-const playTrack = (index) => {
+setupPlayerListeners(audio);
+setupPlayerListeners(audio2);
+
+const playTrack = (index, isCrossfade = false) => {
     if (fallbackAudio) { fallbackAudio.pause(); fallbackAudio.src = ""; }
     if (index < 0 || index >= playlist.length) return;
     if (!audioContext) initVisualizer();
     if (audioContext.state === 'suspended') audioContext.resume();
 
-    currentIndex = index; const track = playlist[index];
+    const track = playlist[index];
+    const oldPrimary = primaryAudio;
+    const oldSecondary = secondaryAudio;
     
-    const executeSwitch = () => {
-        const old = currentObjectURL; currentObjectURL = URL.createObjectURL(track.file);
-        audio.src = currentObjectURL; fadeAudioIn();
-        if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    // Swap Roles
+    if (isCrossfade || crossfadeDuration > 0) {
+        isTransitioning = true;
+        primaryAudio = oldSecondary;
+        secondaryAudio = oldPrimary;
+        activePlayer = (activePlayer === 1) ? 2 : 1;
+    }
+
+    currentIndex = index;
+    const primaryGain = (primaryAudio === audio) ? player1Gain : player2Gain;
+    const secondaryGain = (secondaryAudio === audio) ? player1Gain : player2Gain;
+
+    const executeLoad = () => {
+        const url = URL.createObjectURL(track.file);
+        primaryAudio.src = url;
+        
+        if (isCrossfade && crossfadeDuration > 0) {
+            // Start primary silently
+            primaryGain.gain.setValueAtTime(0.001, audioContext.currentTime);
+            primaryAudio.play().then(() => {
+                const now = audioContext.currentTime;
+                primaryGain.gain.exponentialRampToValueAtTime(1, now + crossfadeDuration);
+                secondaryGain.gain.exponentialRampToValueAtTime(0.001, now + crossfadeDuration);
+                
+                setTimeout(() => {
+                    secondaryAudio.pause();
+                    secondaryAudio.src = "";
+                    isTransitioning = false;
+                }, crossfadeDuration * 1000 + 100);
+            });
+        } else {
+            // Regular switch
+            secondaryAudio.pause();
+            secondaryAudio.src = "";
+            primaryGain.gain.setValueAtTime(1, audioContext.currentTime);
+            secondaryGain.gain.setValueAtTime(0, audioContext.currentTime);
+            fadeAudioIn();
+            isTransitioning = false;
+        }
     };
 
-    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && !audio.paused && audio.src) {
-        fadeAudioOut(() => executeSwitch());
-    } else {
-        executeSwitch();
-    }
-    
+    executeLoad();
+
+    // UI & Metadata Updates
     if (!recentlyPlayed.includes(track.name)) {
         recentlyPlayed.unshift(track.name);
-        if (recentlyPlayed.length > 10) recentlyPlayed.pop();
+        if (recentlyPlayed.length > 20) recentlyPlayed.pop();
         localStorage.setItem("ocatech-history", JSON.stringify(recentlyPlayed));
     }
     fileNameContainer.textContent = track.name;
     artistNameSpan.style.display = "none";
     coverArtImg.style.display = "none";
-    if (currentCover && currentCover.startsWith("blob:")) URL.revokeObjectURL(currentCover);
-    currentArtist = "OcaTech Player";
     currentCover = "";
-    
-    if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: "OcaTech Player" });
-        navigator.mediaSession.setActionHandler('play', () => fadeAudioIn());
-        navigator.mediaSession.setActionHandler('pause', () => fadeAudioOut());
-        navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
-        navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
-    }
+    currentArtist = "OcaTech Player";
 
     if (window.jsmediatags) {
         window.jsmediatags.read(track.file, {
-            onSuccess: function(tag) {
+            onSuccess: (tag) => {
                 const tags = tag.tags;
                 if (tags.title) fileNameContainer.textContent = tags.title;
-                if (tags.artist) {
-                    currentArtist = tags.artist;
-                    artistNameSpan.textContent = tags.artist;
-                    artistNameSpan.style.display = "block";
-                }
+                if (tags.artist) { currentArtist = tags.artist; artistNameSpan.textContent = tags.artist; artistNameSpan.style.display = "block"; }
                 if (tags.picture) {
-                    const data = tags.picture.data;
-                    const format = tags.picture.format;
-                    const blob = new Blob([new Uint8Array(data)], { type: format });
+                    const blob = new Blob([new Uint8Array(tags.picture.data)], { type: tags.picture.format });
                     currentCover = URL.createObjectURL(blob);
                     coverArtImg.src = currentCover;
                     coverArtImg.style.display = "block";
-                    coverArtImg.onload = () => {
-                        if (typeof getAverageColor === 'function') {
-                            currentCoverColor = getAverageColor(coverArtImg);
-                            if (typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
-                        }
-                    };
-                } else {
-                    currentCoverColor = [40, 40, 40];
-                    if (typeof applyDynamicTheme === 'function') applyDynamicTheme(currentCoverColor);
+                    coverArtImg.onload = () => { if (typeof getAverageColor === 'function') applyDynamicTheme(getAverageColor(coverArtImg)); };
                 }
-                
-                if ('mediaSession' in navigator) {
-                    navigator.mediaSession.metadata = new MediaMetadata({
-                        title: tags.title || track.name,
-                        artist: tags.artist || "Unknown Artist",
-                        artwork: currentCover ? [{ src: currentCover, sizes: '512x512', type: tags.picture.format }] : []
-                    });
-                }
-                updateMusicControls(!audio.paused);
-                renderPlaylist();
-            },
-            onError: function(error) { console.log("ID3 Error:", error); }
+                updateMusicControls(true);
+            }
         });
     }
-
     renderPlaylist();
     updateControls();
 };
 
-const playNext = () => {
+const playNext = (isCrossfade = false) => {
     if (playlist.length === 0) return;
+    let next;
     if (isShuffle) {
-        let next;
         do { next = Math.floor(Math.random() * playlist.length); } while (next === currentIndex && playlist.length > 1);
-        playTrack(next);
     } else {
-        currentIndex < playlist.length - 1 ? playTrack(currentIndex + 1) : (repeatMode === 2 ? playTrack(0) : null);
+        next = (currentIndex < playlist.length - 1) ? (currentIndex + 1) : (repeatMode === 2 ? 0 : null);
     }
+    if (next !== null) playTrack(next, isCrossfade);
 };
 
 const playPrev = () => {
     if (playlist.length === 0) return;
+    let prev;
     if (isShuffle) {
-        let prev;
         do { prev = Math.floor(Math.random() * playlist.length); } while (prev === currentIndex && playlist.length > 1);
-        playTrack(prev);
     } else {
-        currentIndex > 0 ? playTrack(currentIndex - 1) : (repeatMode === 2 ? playTrack(playlist.length - 1) : null);
+        prev = (currentIndex > 0) ? (currentIndex - 1) : (repeatMode === 2 ? playlist.length - 1 : null);
     }
+    if (prev !== null) playTrack(prev);
 };
 
 const removeFromPlaylist = (index) => {
     playlist.splice(index, 1);
-    if (index === currentIndex) {
-        audio.pause();
-        audio.src = "";
-        currentIndex = -1;
-        fileNameContainer.textContent = "OcaTech Player";
-    } else if (index < currentIndex) {
-        currentIndex--;
-    }
-    renderPlaylist();
-    updateControls();
+    if (index === currentIndex) { primaryAudio.pause(); primaryAudio.src = ""; currentIndex = -1; }
+    else if (index < currentIndex) currentIndex--;
+    renderPlaylist(); updateControls();
 };
 
-const updateControls = () => {
-    prevBtn.disabled = playlist.length <= 1;
-    nextBtn.disabled = playlist.length <= 1;
-};
+const updateControls = () => { prevBtn.disabled = playlist.length <= 1; nextBtn.disabled = playlist.length <= 1; };
 
 const renderPlaylist = (filter = "") => {
     playlistItemsUl.innerHTML = "";
@@ -266,29 +287,23 @@ const renderPlaylist = (filter = "") => {
 };
 
 const updateMusicControls = (isPlaying) => {
-    if (window.MusicControls && (playlist[currentIndex] || audio.src)) {
-        const title = playlist[currentIndex] ? (fileNameContainer.textContent !== "OcaTech Player" ? fileNameContainer.textContent : playlist[currentIndex].name) : "Live Stream";
+    if (window.MusicControls && (playlist[currentIndex] || primaryAudio.src)) {
         MusicControls.create({
-            track: title,
+            track: fileNameContainer.textContent,
             artist: currentArtist,
             cover: currentCover,
             isPlaying: isPlaying,
             dismissable: true,
-            hasPrev: playlist.length > 1,
-            hasNext: playlist.length > 1,
-            hasClose: true
+            hasPrev: playlist.length > 1, hasNext: playlist.length > 1, hasClose: true
         }, () => {}, () => {});
-
         MusicControls.subscribe((action) => {
             const message = JSON.parse(action).message;
-            const tgt = (fallbackAudio && fallbackAudio.src) ? fallbackAudio : audio;
             switch(message) {
                 case 'music-controls-next': playNext(); break;
                 case 'music-controls-previous': playPrev(); break;
-                case 'music-controls-pause': (tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut(); break;
-                case 'music-controls-play': (tgt === fallbackAudio) ? tgt.play() : fadeAudioIn(); break;
-                case 'music-controls-destroy': (tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut(); MusicControls.destroy(); break;
-                case 'music-controls-media-button-play-pause': tgt.paused ? ((tgt === fallbackAudio) ? tgt.play() : fadeAudioIn()) : ((tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut()); break;
+                case 'music-controls-pause': fadeAudioOut(); break;
+                case 'music-controls-play': fadeAudioIn(); break;
+                case 'music-controls-destroy': primaryAudio.pause(); MusicControls.destroy(); break;
             }
         });
         MusicControls.listen();
