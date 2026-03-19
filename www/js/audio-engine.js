@@ -4,6 +4,31 @@ let currentArtist = "OcaTech Player";
 let currentCover = "";
 let isTransitioning = false;
 
+const fetchLyrics = async (artist, title) => {
+    if (!artist || !title || artist === "OcaTech Player") return;
+    lyricsContent.textContent = "";
+    lyricsLoader.style.display = "flex";
+    try {
+        const res = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`);
+        const data = await res.json();
+        if (data.lyrics) {
+            lyricsContent.textContent = data.lyrics;
+        } else {
+            lyricsContent.textContent = "Lyrics not found for this track.";
+        }
+    } catch (e) {
+        lyricsContent.textContent = "Error fetching lyrics. Check connection.";
+    } finally {
+        lyricsLoader.style.display = "none";
+    }
+};
+
+const toggleLyrics = () => {
+    const isVisible = lyricsOverlay.style.display === "flex";
+    lyricsOverlay.style.display = isVisible ? "none" : "flex";
+    lyricsToggleBtn.classList.toggle("active", !isVisible);
+};
+
 const fadeAudioOut = (callback) => {
     const tgt = primaryAudio;
     const gainNode = (tgt === audio) ? player1Gain : player2Gain;
@@ -85,6 +110,33 @@ const setupPlayerListeners = (player) => {
 setupPlayerListeners(audio);
 setupPlayerListeners(audio2);
 
+const setupFallbackAudio = () => {
+    if (!fallbackAudio) {
+        fallbackAudio = new Audio();
+        fallbackAudio.addEventListener("playing", () => {
+            playPauseBtn.innerHTML = `<i class="fa-solid fa-pause"></i>`;
+            playPauseBtn.classList.add("playing");
+            updateMusicControls(true);
+        });
+        fallbackAudio.addEventListener("pause", () => {
+            playPauseBtn.innerHTML = `<i class="fa-solid fa-play"></i>`;
+            playPauseBtn.classList.remove("playing");
+            if (window.MusicControls) MusicControls.updateIsPlaying(false);
+        });
+        fallbackAudio.addEventListener("timeupdate", () => {
+            if (fallbackAudio.duration) { 
+                progressBar.value = (fallbackAudio.currentTime / fallbackAudio.duration) * 100;
+                currentTimeSpan.textContent = formatTime(fallbackAudio.currentTime);
+            }
+        });
+        fallbackAudio.addEventListener("loadedmetadata", () => durationSpan.textContent = formatTime(fallbackAudio.duration));
+        fallbackAudio.addEventListener("ended", () => {
+            if (repeatMode === 1) { fallbackAudio.currentTime = 0; fallbackAudio.play(); } 
+            else { playNext(); }
+        });
+    }
+};
+
 const playTrack = (index, isCrossfade = false) => {
     if (fallbackAudio) { fallbackAudio.pause(); fallbackAudio.src = ""; }
     if (index < 0 || index >= playlist.length) return;
@@ -163,6 +215,9 @@ const playTrack = (index, isCrossfade = false) => {
                     coverArtImg.style.display = "block";
                     coverArtImg.onload = () => { if (typeof getAverageColor === 'function') applyDynamicTheme(getAverageColor(coverArtImg)); };
                 }
+                const trackTitle = tags.title || track.name;
+                const trackArtist = tags.artist || "Unknown";
+                fetchLyrics(trackArtist, trackTitle);
                 updateMusicControls(true);
             }
         });

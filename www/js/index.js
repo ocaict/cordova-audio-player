@@ -20,6 +20,10 @@ const visModeBtn = document.querySelector("#vis-mode-btn");
 const playlistItemsUl = document.querySelector("#playlist-items");
 const loadStreamBtn = document.querySelector("#load-stream-btn");
 const clearPlaylistBtn = document.querySelector("#clear-playlist");
+const lyricsToggleBtn = document.querySelector("#lyrics-toggle-btn");
+const lyricsOverlay = document.querySelector("#lyrics-overlay");
+const lyricsContent = document.querySelector("#lyrics-content");
+const lyricsLoader = document.querySelector("#lyrics-loader");
 
 const hamburgerBtn = document.querySelector("#hamburger-menu");
 const sidebar = document.querySelector("#sidebar");
@@ -66,28 +70,7 @@ const searchToggleBtn = document.querySelector("#search-toggle-btn");
 
 const tabItems = document.querySelectorAll(".tab-item");
 
-// Globals
-let playlist = [];
-let currentIndex = -1;
-let currentObjectURL = null;
-let isShuffle = false;
-let repeatMode = 0;
-let recentlyPlayed = JSON.parse(localStorage.getItem("ocatech-history")) || [];
-const audio = new Audio();
-audio.crossOrigin = "anonymous";
-const audio2 = new Audio();
-audio2.crossOrigin = "anonymous";
-let crossfadeDuration = parseInt(localStorage.getItem("ocatech-crossfade")) || 0;
-let activePlayer = 1; // 1 or 2
-let primaryAudio = audio; // pointer
-let secondaryAudio = audio2; 
-let player1Source, player2Source;
-let currentObjectURL2 = null;
-let fallbackAudio = null;
-let sleepInterval = null;
-let timeLeft = 0;
-
-// Device Ready
+// Initialization
 document.addEventListener('deviceready', () => {
     document.addEventListener("backbutton", (e) => {
         const isModalOpen = document.querySelectorAll('.modal-overlay.active').length > 0;
@@ -284,23 +267,21 @@ clearPlaylistBtn.addEventListener("click", () => {
 
 playPauseBtn.addEventListener("click", () => {
     const isFallback = (fallbackAudio && fallbackAudio.src);
-    if (playlist.length === 0 && !audio.src && !isFallback) { fileInput.click(); return; }
+    if (playlist.length === 0 && !primaryAudio.src && !isFallback) { fileInput.click(); return; }
     if (!isFallback) {
         if (!audioContext) initVisualizer();
         if (audioContext.state === 'suspended') audioContext.resume();
-    }
-    const tgt = isFallback ? fallbackAudio : audio;
-    if (tgt.paused) {
-        (isFallback) ? tgt.play() : fadeAudioIn();
+        if (primaryAudio.paused) fadeAudioIn();
+        else fadeAudioOut();
     } else {
-        (isFallback) ? tgt.pause() : fadeAudioOut();
+        fallbackAudio.paused ? fallbackAudio.play() : fallbackAudio.pause();
     }
 });
 
-stopBtn.addEventListener("click", () => { 
+stopBtn.addEventListener("click", () => {
     const isFallback = (fallbackAudio && fallbackAudio.src);
     if (isFallback) { fallbackAudio.currentTime = 0; fallbackAudio.pause(); }
-    else { fadeAudioOut(() => { audio.currentTime = 0; }); }
+    else { fadeAudioOut(() => { primaryAudio.currentTime = 0; }); }
 });
 prevBtn.addEventListener("click", playPrev);
 nextBtn.addEventListener("click", playNext);
@@ -328,39 +309,17 @@ repeatBtn.addEventListener("click", () => {
 });
 
 volumeRange.addEventListener("input", (e) => {
-    audio.volume = e.target.value / 100;
-    if (fallbackAudio) fallbackAudio.volume = e.target.value / 100;
+    const vol = e.target.value / 100;
+    audio.volume = vol;
+    audio2.volume = vol;
+    if (fallbackAudio) fallbackAudio.volume = vol;
 });
 progressBar.addEventListener("input", (e) => {
-    const tgt = (fallbackAudio && fallbackAudio.src) ? fallbackAudio : audio;
+    const tgt = (fallbackAudio && fallbackAudio.src) ? fallbackAudio : primaryAudio;
     tgt.duration && (tgt.currentTime = (e.target.value / 100) * tgt.duration);
 });
 
-audio.addEventListener("playing", () => {
-    playPauseBtn.innerHTML = `<i class="fa-solid fa-pause"></i>`;
-    playPauseBtn.classList.add("playing");
-    if (typeof updateMusicControls === 'function') updateMusicControls(true);
-});
-audio.addEventListener("pause", () => {
-    playPauseBtn.innerHTML = `<i class="fa-solid fa-play"></i>`;
-    playPauseBtn.classList.remove("playing");
-    if (window.MusicControls) MusicControls.updateIsPlaying(false);
-});
-audio.addEventListener("timeupdate", () => {
-    if (audio.duration) { 
-        progressBar.value = (audio.currentTime / audio.duration) * 100;
-        currentTimeSpan.textContent = formatTime(audio.currentTime);
-    }
-});
-audio.addEventListener("loadedmetadata", () => durationSpan.textContent = formatTime(audio.duration));
-audio.addEventListener("ended", () => {
-    if (repeatMode === 1) {
-        audio.currentTime = 0;
-        audio.play();
-    } else {
-        playNext();
-    }
-});
+lyricsToggleBtn.addEventListener("click", () => toggleLyrics());
 
 fileInput.addEventListener("change", (e) => {
     Array.from(e.target.files).forEach(f => {

@@ -1,13 +1,5 @@
 // --- visualizer.js ---
-let audioContext;
-let analyser;
-let source, source2;
-let player1Gain, player2Gain;
-let filters = [];
-let delayNode, feedbackNode, echoGainNode, masterFadeNode;
 const frequencies = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
-let animationId;
-let visMode = localStorage.getItem("ocatech-vismode") || "bars";
 
 const initVisualizer = () => {
     if (audioContext) return;

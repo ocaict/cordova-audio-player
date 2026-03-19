@@ -237,8 +237,18 @@
         <button id="vis-mode-btn" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.1); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; z-index: 5; backdrop-filter: blur(5px);" aria-label="Toggle Visualizer Mode" tabindex="0">
           <i class="fa-solid fa-wave-square"></i>
         </button>
+        <button id="lyrics-toggle-btn" style="position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,0.1); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; z-index: 5; backdrop-filter: blur(5px);" aria-label="Toggle Lyrics" tabindex="0">
+          <i class="fa-solid fa-microphone-lines"></i>
+        </button>
         <canvas id="visualizer"></canvas>
         <div class="track-info" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 2; position: relative; pointer-events: none;">
+          <div id="lyrics-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(15px); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; border-radius: 12px; z-index: 10; overflow-y: auto; pointer-events: all; transition: all 0.3s ease;">
+            <div id="lyrics-content" style="font-size: 1.2rem; line-height: 1.8; white-space: pre-wrap; margin-top: 20px;"></div>
+            <div id="lyrics-loader" style="display: none; flex-direction: column; align-items: center; gap: 15px;">
+              <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; color: #00b4ff;"></i>
+              <span>Fetching lyrics...</span>
+            </div>
+          </div>
           <img id="cover-art" src="" alt="Album Art" style="display: none; width: 150px; height: 150px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4); object-fit: cover;" />
           <div class="track-text" style="text-align: center;">
             <p class="file-name">OcaTech Player</p>
@@ -324,8 +334,9 @@
       <span>Settings</span>
     </div>
   </nav>
-<script src="cordova.js"></script>
+  <script src="cordova.js"></script>
   <script src="./js/jsmediatags.min.js"></script>
+  <script src="./js/globals.js"></script>
   <script src="./js/ui-modals.js"></script>
   <script src="./js/visualizer.js"></script>
   <script src="./js/audio-engine.js"></script>
