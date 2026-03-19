@@ -46,8 +46,8 @@
 - [x] Add a "Dynamic" theme that automatically morphs the App's Glassmorphism CSS gradients and accent colors to elegantly match the currently playing song's cover art (exactly like Spotify does).
 
 ## 10. Native Haptic Feedback UX
-- [ ] Install `cordova-plugin-vibration`.
-- [ ] Inject tiny, instantaneous ~15ms haptic vibration pulses whenever a user touches interactive UI elements (Play, Pause, Next, Prev, Equalizer dials, dragging playlist elements). This simple hardware trick mentally separates "websites" from perfectly engineered "native android apps". 
+- [x] Install `cordova-plugin-vibration`.
+- [x] Inject tiny, instantaneous ~15ms haptic vibration pulses whenever a user touches interactive UI elements (Play, Pause, Next, Prev, Equalizer dials, dragging playlist elements). This simple hardware trick mentally separates "websites" from perfectly engineered "native android apps". 
 
 ## 11. Custom Visualizer Modes
 - [ ] Add a "Visualizer Settings" toggle switch right next to the Canvas.

@@ -108,3 +108,22 @@ const setSleepTimer = (minutes) => {
     }, 1000);
     timerBtns.forEach(btn => btn.classList.toggle("active", parseInt(btn.dataset.time) === minutes));
 };
+
+// --- HAPTIC FEEDBACK UX (Native Vibration) ---
+document.addEventListener("click", (e) => {
+    const t = e.target.closest("button, .tab-item, .playlist-item, .fa-solid, .theme-btn, .timer-btn, .switch");
+    if (t && navigator.vibrate) {
+        navigator.vibrate(15);
+    }
+}, { capture: true, passive: true });
+
+let lastVibe = 0;
+document.addEventListener("input", (e) => {
+    if (e.target.tagName.toLowerCase() === "input" && e.target.type === "range") {
+        const now = Date.now();
+        if (now - lastVibe > 40) {
+            if (navigator.vibrate) navigator.vibrate(5);
+            lastVibe = now;
+        }
+    }
+}, { capture: true, passive: true });
