@@ -1,0 +1,92 @@
+// --- visualizer.js ---
+let audioContext;
+let analyser;
+let source;
+let filters = [];
+let delayNode, feedbackNode, echoGainNode;
+const frequencies = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+let animationId;
+
+const initVisualizer = () => {
+    if (audioContext) return;
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    source = audioContext.createMediaElementSource(audio);
+    
+    let prevFilter = source;
+    const currentEq = JSON.parse(localStorage.getItem("ocatech-eq")) || {};
+    frequencies.forEach((freq, i) => {
+        const filter = audioContext.createBiquadFilter();
+        filter.type = "peaking";
+        filter.frequency.value = freq;
+        filter.Q.value = 1;
+        filter.gain.value = currentEq[i] || 0;
+        prevFilter.connect(filter);
+        prevFilter = filter;
+        filters.push(filter);
+    });
+    
+    prevFilter.connect(analyser);
+    analyser.connect(audioContext.destination);
+
+    delayNode = audioContext.createDelay();
+    feedbackNode = audioContext.createGain();
+    echoGainNode = audioContext.createGain();
+
+    delayNode.delayTime.value = parseFloat(echoDelay.value);
+    feedbackNode.gain.value = parseFloat(echoFeedback.value);
+    echoGainNode.gain.value = echoToggle.checked ? 0.5 : 0;
+
+    analyser.connect(delayNode);
+    delayNode.connect(feedbackNode);
+    feedbackNode.connect(delayNode);
+    delayNode.connect(echoGainNode);
+    echoGainNode.connect(audioContext.destination);
+
+    analyser.fftSize = 256;
+    const draw = () => {
+        animationId = requestAnimationFrame(draw);
+        if (audio.paused || document.hidden) return;
+        
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(dataArray);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const barWidth = (canvas.width / dataArray.length) * 2.5;
+        let x = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+            const barHeight = (dataArray[i] / 255) * canvas.height;
+            const grad = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+            grad.addColorStop(0, "rgba(0, 210, 255, 0.4)"); grad.addColorStop(1, "rgba(58, 123, 213, 1)");
+            ctx.fillStyle = grad; ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+            x += barWidth;
+        }
+    };
+    const resize = () => { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; };
+    window.addEventListener("resize", resize); resize(); draw();
+};
+
+const createEqBands = () => {
+    eqBandsContainer.innerHTML = "";
+    const savedEq = JSON.parse(localStorage.getItem("ocatech-eq")) || {};
+    frequencies.forEach((freq, i) => {
+        const band = document.createElement("div");
+        band.className = "eq-band";
+        const label = freq >= 1000 ? `${freq / 1000}k` : freq;
+        band.innerHTML = `
+            <span>${label}</span>
+            <input type="range" class="eq-slider" min="-20" max="20" value="${savedEq[i] || 0}" step="0.1" data-index="${i}">
+        `;
+        eqBandsContainer.appendChild(band);
+    });
+
+    eqBandsContainer.addEventListener("input", (e) => {
+        if (e.target.classList.contains("eq-slider")) {
+            const index = e.target.dataset.index;
+            const gain = e.target.value;
+            if (filters[index]) filters[index].gain.value = gain;
+            const curEq = JSON.parse(localStorage.getItem("ocatech-eq")) || {};
+            curEq[index] = gain;
+            localStorage.setItem("ocatech-eq", JSON.stringify(curEq));
+        }
+    });
+};

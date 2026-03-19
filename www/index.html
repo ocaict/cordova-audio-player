@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OcaTechMedia</title>
+  <link rel="stylesheet" href="./css/index.css" />
+  <link rel="stylesheet" href="fontawesome-free-6.4.0-web/css/all.min.css" />
+</head>
+
+<body>
+  <!-- App Header -->
+  <header class="app-header">
+    <button id="hamburger-menu" title="Menu" aria-label="Open Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <h1 class="header-title">OcaTech Media</h1>
+    <div class="header-actions">
+      <button id="search-toggle-btn" title="Search Playlist" aria-label="Search Playlist">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="search-overlay" id="search-overlay-bar">
+    <div class="search-container">
+      <input type="text" id="playlist-search" placeholder="Search playlist..." />
+      <button id="close-search" aria-label="Close Search"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  </div>
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span>Settings & More</span>
+      <button id="close-sidebar" aria-label="Close Sidebar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <ul class="sidebar-links">
+      <li id="menu-sleep" role="button" tabindex="0"><i class="fa-solid fa-moon"></i> Sleep Timer</li>
+      <li id="menu-equalizer" role="button" tabindex="0"><i class="fa-solid fa-sliders"></i> Equalizer</li>
+      <li id="menu-theme" role="button" tabindex="0"><i class="fa-solid fa-palette"></i> Themes</li>
+      <li id="menu-effects" role="button" tabindex="0"><i class="fa-solid fa-wand-magic-sparkles"></i> Audio Effects</li>
+      <li id="menu-about" role="button" tabindex="0"><i class="fa-solid fa-circle-info"></i> About OcaTech</li>
+    </ul>
+  </aside>
+
+  <!-- Modal for Sleep Timer -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="timer-modal">
+      <div class="modal-header">
+        <h3>Sleep Timer</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body text-center">
+        <p>Turn off playback automatically:</p>
+        <div class="timer-options">
+          <button class="timer-btn" data-time="15">15 Min</button>
+          <button class="timer-btn" data-time="30">30 Min</button>
+          <button class="timer-btn" data-time="60">60 Min</button>
+          <button class="timer-btn" id="cancel-timer">Turn OFF</button>
+        </div>
+        <div id="modal-timer-display" class="timer-count"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Themes -->
+  <div class="modal-overlay" id="theme-modal-overlay">
+    <div class="modal" id="theme-modal">
+      <div class="modal-header">
+        <h3>Choose Theme</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="theme-options">
+          <button class="theme-btn active" data-theme="blue">
+            <span>Blue Ocean</span>
+            <div class="color-dot" style="background: #00d2ff;"></div>
+          </button>
+          <button class="theme-btn" data-theme="purple">
+            <span>Purple Night</span>
+            <div class="color-dot" style="background: #a855f7;"></div>
+          </button>
+          <button class="theme-btn" data-theme="emerald">
+            <span>Green Emerald</span>
+            <div class="color-dot" style="background: #10b981;"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Equalizer -->
+  <div class="modal-overlay" id="equalizer-modal-overlay">
+    <div class="modal" id="equalizer-modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>Equalizer</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="eq-container" id="eq-bands">
+          <!-- EQ Bands will be generated via JS -->
+        </div>
+        <div class="eq-actions">
+          <button class="timer-btn" id="reset-eq">Reset All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for About -->
+  <div class="modal-overlay" id="about-modal-overlay">
+    <div class="modal" id="about-modal">
+      <div class="modal-header">
+        <h3>About OcaTech Media</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="about-logo">
+          <i class="fa-solid fa-play"></i>
+        </div>
+        <h4>OcaTech Media Player</h4>
+        <p class="about-version">v2.7 - Pro Edition</p>
+        <p class="about-desc">A powerful, modern web-based media player with a glassmorphism design.</p>
+        <div class="about-links">
+          <a href="#" target="_blank"><i class="fa-brands fa-github"></i> Github</a>
+          <a href="#" target="_blank"><i class="fa-brands fa-twitter"></i> Twitter</a>
+        </div>
+        <p class="about-copyright">© 2026 OcaTech Solutions</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Library -->
+  <div class="modal-overlay" id="library-modal-overlay">
+    <div class="modal" id="library-modal">
+      <div class="modal-header">
+        <h3>Your Library</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="library-stats">
+          <div class="stat-item">
+            <span id="lib-total-tracks">0</span>
+            <p>Tracks</p>
+          </div>
+          <div class="stat-item">
+            <span id="lib-total-streams">0</span>
+            <p>Streams</p>
+          </div>
+        </div>
+        <div class="library-actions">
+          <button class="timer-btn" id="lib-export-playlist"><i class="fa-solid fa-file-export"></i> Export Playlist (JSON)</button>
+        </div>
+        <div class="library-history">
+          <h5>Recently Played</h5>
+          <ul id="lib-history-list" class="playlist-items" style="max-height: 150px;">
+            <!-- History items -->
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Audio Effects -->
+  <div class="modal-overlay" id="effects-modal-overlay">
+    <div class="modal" id="effects-modal">
+      <div class="modal-header">
+        <h3>Audio Effects</h3>
+        <button class="close-modal" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="effect-item">
+          <div class="effect-header">
+            <span>Echo (Delay)</span>
+            <label class="switch">
+              <input type="checkbox" id="echo-toggle">
+              <span class="slider round"></span>
+            </label>
+          </div>
+          <div class="effect-controls">
+            <div class="control-group">
+              <label>Delay Time</label>
+              <input type="range" id="echo-delay" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="control-group">
+              <label>Feedback (Echoes)</label>
+              <input type="range" id="echo-feedback" min="0" max="0.9" step="0.01" value="0.4">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container main-content">
+    <div class="player-container">
+      <div class="file-container">
+        <label title="Select Audio" for="file" class="file-label">
+          <i class="fa-solid fa-folder-plus"></i> Open Audio
+        </label>
+        <input type="file" name="file" id="file" accept="audio/*" multiple />
+      </div>
+      
+      <div class="details-container">
+        <canvas id="visualizer"></canvas>
+        <p class="file-name">OcaTech Player</p>
+      </div>
+
+      <div class="progress-bar-container">
+        <span class="current-time">00:00</span>
+        <input title="Progress Bar" type="range" class="progress-bar" value="0" step="0.1" min="0" max="100" />
+        <span class="duration">00:00</span>
+      </div>
+
+      <div class="btn-container">
+        <div class="btns">
+          <button title="Shuffle" class="btn secondary-btn" id="shuffle-btn" aria-label="Toggle Shuffle">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+          <button title="Prev" class="btn prev-btn" aria-label="Previous Track" disabled>
+            <i class="fa-solid fa-backward-fast"></i>
+          </button>
+          <button title="Play" class="btn play-pause-btn" aria-label="Play or Pause">
+            <i class="fa-solid fa-play"></i>
+          </button>
+          <button title="Stop" class="btn stop-btn" aria-label="Stop Playback">
+            <i class="fa-solid fa-stop"></i>
+          </button>
+          <button title="Next" class="btn next-btn" aria-label="Next Track" disabled>
+            <i class="fa-solid fa-forward-fast"></i>
+          </button>
+          <button title="Repeat" class="btn secondary-btn" id="repeat-btn" aria-label="Toggle Repeat Mode">
+            <i class="fa-solid fa-repeat"></i>
+          </button>
+        </div>
+        <div class="volume-container">
+          <input title="Volume" id="range" type="range" class="range" max="100" min="0" value="50" step="0.1" />
+        </div>
+      </div>
+
+      <div class="stream-section" id="stream-section">
+        <div class="stream-container">
+          <label for="stream">Stream:</label>
+          <input type="text" class="stream" id="stream" placeholder="Enter stream url" />
+          <button id="load-stream-btn" title="Load Stream" aria-label="Play Stream URL">
+            <i class="fa-solid fa-play"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="playlist-section" id="playlist-section">
+        <div class="playlist-header">
+          <span>Current Playlist</span>
+          <button id="clear-playlist" title="Clear Playlist" aria-label="Clear All Tracks">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+        <div class="playlist-container active" id="playlist">
+          <ul class="playlist-items" id="playlist-items"></ul>
+        </div>
+      </div>
+    </div>
+
+    <small class="notice"></small>
+  </div>
+
+  <!-- Bottom Tabs for Navigation & Expansion -->
+  <nav class="bottom-tabs">
+    <div class="tab-item active" id="tab-home" role="button" tabindex="0">
+      <i class="fa-solid fa-house"></i>
+      <span>Home</span>
+    </div>
+    <div class="tab-item" id="tab-search" role="button" tabindex="0">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <span>Search</span>
+    </div>
+    <div class="tab-item" id="tab-library" role="button" tabindex="0">
+      <i class="fa-solid fa-folder-open"></i>
+      <span>Library</span>
+    </div>
+    <div class="tab-item" id="tab-settings" role="button" tabindex="0">
+      <i class="fa-solid fa-gear"></i>
+      <span>Settings</span>
+    </div>
+  </nav>
+<script src="cordova.js"></script>
+  <script src="./js/ui-modals.js"></script>
+  <script src="./js/visualizer.js"></script>
+  <script src="./js/audio-engine.js"></script>
+  <script src="./js/index.js"></script>
+</body>
+
+</html>

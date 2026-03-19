@@ -1,0 +1,45 @@
+{
+  "name": "com.ocatech.app",
+  "displayName": "Ocatech Media",
+  "version": "1.0.0",
+  "description": "OcaTech Media Player",
+  "main": "index.js",
+  "scripts": {
+    "browser": "cordova run browser",
+    "emulate": "cordova emulate android",
+    "dev": "cordova run android --livereload --external",
+    "build": "cordova build android"
+  },
+  "keywords": [
+    "ecosystem:cordova"
+  ],
+  "author": "Apache Cordova Team",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "cordova-android": "^14.0.1",
+    "cordova-browser": "^7.0.0",
+    "cordova-plugin-background-mode": "^0.7.3",
+    "cordova-plugin-battery-status": "^2.0.3",
+    "cordova-plugin-device": "^3.0.0",
+    "cordova-plugin-music-controls2": "^3.0.7",
+    "cordova-plugin-splashscreen": "^6.0.1",
+    "cordova-plugin-statusbar": "^4.0.0"
+  },
+  "cordova": {
+    "platforms": [
+      "android",
+      "browser"
+    ],
+    "plugins": {
+      "cordova-plugin-device": {},
+      "cordova-plugin-battery-status": {},
+      "cordova-plugin-statusbar": {},
+      "cordova-plugin-splashscreen": {},
+      "cordova-plugin-background-mode": {},
+      "cordova-plugin-music-controls2": {}
+    }
+  },
+  "dependencies": {
+    "jsmediatags": "^3.9.7"
+  }
+}
