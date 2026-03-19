@@ -1,8 +1,5 @@
 // --- audio-engine.js ---
 const formatTime = (s) => (isNaN(s) || s < 0) ? "00:00" : `${Math.floor(s / 60).toString().padStart(2, '0')}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
-let currentArtist = "OcaTech Player";
-let currentCover = "";
-let isTransitioning = false;
 
 const fetchLyrics = async (artist, title) => {
     if (!artist || !title || artist === "OcaTech Player") return;

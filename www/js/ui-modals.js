@@ -1,5 +1,4 @@
 // --- ui-modals.js ---
-let currentCoverColor = [40, 40, 40];
 
 const getAverageColor = (imgElement) => {
     const canvas = document.createElement('canvas');

@@ -24,6 +24,8 @@ let currentIndex = -1;
 let playlist = [];
 let isShuffle = false;
 let repeatMode = 0; // 0: off, 1: one, 2: all
+let currentArtist = "OcaTech Player";
+let currentCover = "";
 let recentlyPlayed = JSON.parse(localStorage.getItem("ocatech-history")) || [];
 
 // Timer & Navigation
