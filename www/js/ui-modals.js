@@ -94,16 +94,43 @@ const toggleSearch = () => {
 const setSleepTimer = (minutes) => {
     clearInterval(sleepInterval);
     timeLeft = minutes * 60;
+    let fadeStarted = false;
+
     const update = () => {
         const m = Math.floor(timeLeft / 60); const s = timeLeft % 60;
         modalTimerDisplay.textContent = `Sleeping in ${m}:${s.toString().padStart(2, '0')}`;
+        
+        // --- 30 Second Gentle Fade Out ---
+        if (timeLeft <= 30 && !fadeStarted && !audio.paused && typeof masterFadeNode !== 'undefined' && masterFadeNode) {
+            fadeStarted = true;
+            const now = audioContext.currentTime;
+            masterFadeNode.gain.cancelScheduledValues(now);
+            masterFadeNode.gain.setValueAtTime(masterFadeNode.gain.value, now);
+            masterFadeNode.gain.exponentialRampToValueAtTime(0.001, now + timeLeft);
+            console.log("Sleep Timer: Starting 30s final fade-out...");
+        }
     };
+
     update();
     sleepInterval = setInterval(() => {
-        timeLeft--; update();
+        timeLeft--; 
+        update();
         if (timeLeft <= 0) { 
-            audio.pause(); if (fallbackAudio) fallbackAudio.pause();
-            clearInterval(sleepInterval); modalTimerDisplay.textContent = "Offline"; 
+            clearInterval(sleepInterval);
+            audio.pause();
+            if (fallbackAudio) fallbackAudio.pause();
+            
+            modalTimerDisplay.textContent = "Shutting Down...";
+            console.log("Sleep Timer: Time up. Exiting app.");
+            
+            // Give 1s to ensure audio is fully paused before exit
+            setTimeout(() => {
+                if (window.navigator && window.navigator.app && window.navigator.app.exitApp) {
+                    window.navigator.app.exitApp();
+                } else {
+                    window.close(); // Fallback for browser testing
+                }
+            }, 1000);
         }
     }, 1000);
     timerBtns.forEach(btn => btn.classList.toggle("active", parseInt(btn.dataset.time) === minutes));

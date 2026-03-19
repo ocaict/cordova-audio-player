@@ -34,6 +34,8 @@ const menuAbout = document.querySelector("#menu-about");
 const timerBtns = document.querySelectorAll(".timer-btn[data-time]");
 const cancelTimerBtn = document.querySelector("#cancel-timer");
 const modalTimerDisplay = document.querySelector("#modal-timer-display");
+const customTimerInput = document.querySelector("#custom-timer-input");
+const customTimerBtn = document.querySelector("#custom-timer-btn");
 
 const themeModalOverlay = document.querySelector("#theme-modal-overlay");
 const themeBtns = document.querySelectorAll(".theme-btn");
@@ -175,6 +177,16 @@ libExportBtn.addEventListener("click", () => {
 
 timerBtns.forEach(btn => btn.addEventListener("click", () => setSleepTimer(parseInt(btn.dataset.time))));
 cancelTimerBtn.addEventListener("click", () => { clearInterval(sleepInterval); modalTimerDisplay.textContent = "Timer OFF"; });
+
+customTimerBtn.addEventListener("click", () => {
+    const val = parseInt(customTimerInput.value);
+    if (val > 0) {
+        setSleepTimer(val);
+        customTimerInput.value = "";
+    } else {
+        alert("Please enter a valid number of minutes.");
+    }
+});
 
 themeBtns.forEach(btn => btn.addEventListener("click", () => {
     const theme = btn.dataset.theme;

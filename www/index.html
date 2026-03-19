@@ -63,7 +63,14 @@
           <button class="timer-btn" data-time="60">60 Min</button>
           <button class="timer-btn" id="cancel-timer">Turn OFF</button>
         </div>
-        <div id="modal-timer-display" class="timer-count"></div>
+        <div class="custom-timer" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <p style="font-size: 14px; opacity: 0.7; margin-bottom: 10px;">Or set custom minutes:</p>
+          <div style="display: flex; gap: 10px; justify-content: center; align-items: center;">
+            <input type="number" id="custom-timer-input" placeholder="Min" style="width: 70px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px; border-radius: 8px; text-align: center;">
+            <button class="timer-btn" id="custom-timer-btn" style="padding: 8px 15px;">Set</button>
+          </div>
+        </div>
+        <div id="modal-timer-display" class="timer-count" style="margin-top: 15px;"></div>
       </div>
     </div>
   </div>
