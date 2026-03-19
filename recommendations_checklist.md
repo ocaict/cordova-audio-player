@@ -50,8 +50,8 @@
 - [x] Inject tiny, instantaneous ~15ms haptic vibration pulses whenever a user touches interactive UI elements (Play, Pause, Next, Prev, Equalizer dials, dragging playlist elements). This simple hardware trick mentally separates "websites" from perfectly engineered "native android apps". 
 
 ## 11. Custom Visualizer Modes
-- [ ] Add a "Visualizer Settings" toggle switch right next to the Canvas.
-- [ ] Allow the users to switch from the currently built standard Linear Bar visualizer to an Oscilloscope Waveform format, or a Circular/Radial Burst visualization! 
+- [x] Add a "Visualizer Settings" toggle switch right next to the Canvas.
+- [x] Allow the users to switch from the currently built standard Linear Bar visualizer to an Oscilloscope Waveform format, or a Circular/Radial Burst visualization! 
 
 ## 12. Soft Audio Fade Transitions
 - [ ] Currently, when pausing or skipping a song, it executes a harsh cut. Since we have a fully developed `WebAudio` graph, execute a 500ms `gainNode.exponentialRampToValueAtTime` to softly fade out the volume to zero, and gently fade the incoming track back in.

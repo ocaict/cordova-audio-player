@@ -211,6 +211,9 @@
       </div>
       
       <div class="details-container">
+        <button id="vis-mode-btn" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.1); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; z-index: 5; backdrop-filter: blur(5px);" aria-label="Toggle Visualizer Mode" tabindex="0">
+          <i class="fa-solid fa-wave-square"></i>
+        </button>
         <canvas id="visualizer"></canvas>
         <div class="track-info" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 2; position: relative; pointer-events: none;">
           <img id="cover-art" src="" alt="Album Art" style="display: none; width: 150px; height: 150px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4); object-fit: cover;" />

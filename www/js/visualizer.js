@@ -6,6 +6,7 @@ let filters = [];
 let delayNode, feedbackNode, echoGainNode;
 const frequencies = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
 let animationId;
+let visMode = localStorage.getItem("ocatech-vismode") || "bars";
 
 const initVisualizer = () => {
     if (audioContext) return;
@@ -48,17 +49,59 @@ const initVisualizer = () => {
         animationId = requestAnimationFrame(draw);
         if (audio.paused || document.hidden) return;
         
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        analyser.getByteFrequencyData(dataArray);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const barWidth = (canvas.width / dataArray.length) * 2.5;
-        let x = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-            const barHeight = (dataArray[i] / 255) * canvas.height;
-            const grad = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
-            grad.addColorStop(0, "rgba(0, 210, 255, 0.4)"); grad.addColorStop(1, "rgba(58, 123, 213, 1)");
-            ctx.fillStyle = grad; ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
-            x += barWidth;
+        
+        if (visMode === "bars") {
+            analyser.fftSize = 256;
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            const barWidth = (canvas.width / dataArray.length) * 2.5;
+            let x = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height;
+                const grad = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+                grad.addColorStop(0, "rgba(0, 210, 255, 0.4)"); grad.addColorStop(1, "rgba(58, 123, 213, 1)");
+                ctx.fillStyle = grad; ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+                x += barWidth;
+            }
+        } else if (visMode === "wave") {
+            analyser.fftSize = 2048;
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteTimeDomainData(dataArray);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(0, 210, 255, 0.8)";
+            ctx.beginPath();
+            const sliceWidth = canvas.width * 1.0 / dataArray.length;
+            let x = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+                x += sliceWidth;
+            }
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+        } else if (visMode === "circle") {
+            analyser.fftSize = 256;
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) * 0.4;
+            for (let i = 0; i < dataArray.length; i++) {
+                if(i % 2 === 0) continue; // Skip every other frequency bin to make lines look cleaner
+                const barHeight = (dataArray[i] / 255) * (radius * 1.5);
+                const a = (i * Math.PI * 2) / (dataArray.length/2);
+                const x1 = centerX + Math.cos(a) * radius;
+                const y1 = centerY + Math.sin(a) * radius;
+                const x2 = centerX + Math.cos(a) * (radius + barHeight);
+                const y2 = centerY + Math.sin(a) * (radius + barHeight);
+                ctx.strokeStyle = `currentColor`; 
+                ctx.strokeStyle = `hsl(${(i/dataArray.length)*360}, 100%, 70%)`;
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            }
         }
     };
     const resize = () => { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; };

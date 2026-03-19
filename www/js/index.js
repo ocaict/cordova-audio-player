@@ -16,6 +16,7 @@ const durationSpan = document.querySelector(".duration");
 const fileNameContainer = document.querySelector(".file-name");
 const artistNameSpan = document.querySelector("#artist-name");
 const coverArtImg = document.querySelector("#cover-art");
+const visModeBtn = document.querySelector("#vis-mode-btn");
 const playlistItemsUl = document.querySelector("#playlist-items");
 const loadStreamBtn = document.querySelector("#load-stream-btn");
 const clearPlaylistBtn = document.querySelector("#clear-playlist");
@@ -216,8 +217,24 @@ loadStreamBtn.addEventListener("click", () => {
         fileNameContainer.textContent = "Live Stream";
         renderPlaylist();
         updateControls();
+        streamInput.value = "";
     }
 });
+
+const visModes = ['bars', 'wave', 'circle'];
+const visIcons = ['fa-chart-simple', 'fa-wave-square', 'fa-compact-disc'];
+
+visModeBtn.addEventListener('click', () => {
+    let mIndex = visModes.indexOf(typeof visMode !== 'undefined' ? visMode : 'bars');
+    mIndex = (mIndex + 1) % visModes.length;
+    visMode = visModes[mIndex];
+    localStorage.setItem("ocatech-vismode", visMode);
+    visModeBtn.innerHTML = `<i class="fa-solid ${visIcons[mIndex]}"></i>`;
+});
+
+let initVisIndex = visModes.indexOf(typeof visMode !== 'undefined' ? visMode : 'bars');
+if(initVisIndex === -1) initVisIndex = 0;
+visModeBtn.innerHTML = `<i class="fa-solid ${visIcons[initVisIndex]}"></i>`;
 
 clearPlaylistBtn.addEventListener("click", () => {
     if (playlist.length === 0) return;
