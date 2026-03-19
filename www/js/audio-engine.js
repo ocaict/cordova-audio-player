@@ -197,14 +197,70 @@ const renderPlaylist = (filter = "") => {
         li.setAttribute("role", "button");
         li.setAttribute("tabindex", "0");
         li.setAttribute("aria-label", `Play track: ${t.name}`);
+        li.dataset.index = i;
         li.innerHTML = `
-            <span>${t.name}</span>
+            <i class="fa-solid fa-grip-lines drag-handle" style="opacity:0.4; cursor:grab; padding: 4px 8px 4px 0; flex-shrink:0;" title="Drag to reorder"></i>
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.name}</span>
             <div class="playlist-item-actions">
                 <i class="fa-solid ${i === currentIndex ? 'fa-volume-high' : 'fa-music'}"></i>
                 <i class="fa-solid fa-xmark playlist-item-remove" title="Remove" aria-label="Remove track" role="button" tabindex="0" onclick="event.stopPropagation(); removeFromPlaylist(${i})"></i>
             </div>
         `;
-        li.onclick = () => playTrack(i);
+        li.onclick = (e) => { if (!e.target.classList.contains('drag-handle') && !e.target.classList.contains('playlist-item-remove')) playTrack(i); };
+
+        // --- Touch Drag & Drop ---
+        const handle = li.querySelector('.drag-handle');
+        let dragGhost = null;
+        let startY = 0;
+        let dragFromIndex = -1;
+        let dropTargetIndex = -1;
+
+        handle.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            startY = e.touches[0].clientY;
+            dragFromIndex = parseInt(li.dataset.index);
+
+            dragGhost = li.cloneNode(true);
+            dragGhost.style.cssText = `position:fixed; z-index:9999; width:${li.offsetWidth}px; left:${li.getBoundingClientRect().left}px; top:${li.getBoundingClientRect().top}px; opacity:0.85; pointer-events:none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); border-radius: 10px; transform: scale(1.03); transition: top 0.05s;`;
+            document.body.appendChild(dragGhost);
+            li.style.opacity = '0.3';
+        }, { passive: true });
+
+        handle.addEventListener('touchmove', (e) => {
+            if (!dragGhost) return;
+            const touch = e.touches[0];
+            const dy = touch.clientY - startY;
+            dragGhost.style.top = `${dragGhost.getBoundingClientRect().top + dy}px`;
+            startY = touch.clientY;
+
+            // Highlight potential drop target
+            const els = document.elementsFromPoint(touch.clientX, touch.clientY);
+            const target = els.find(el => el.classList.contains('playlist-item') && el !== li);
+            document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
+            if (target) {
+                dropTargetIndex = parseInt(target.dataset.index);
+                target.style.borderTop = '2px solid rgba(0,180,255,0.8)';
+            } else {
+                dropTargetIndex = -1;
+            }
+        }, { passive: true });
+
+        handle.addEventListener('touchend', () => {
+            if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+            li.style.opacity = '';
+            document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
+
+            if (dropTargetIndex !== -1 && dropTargetIndex !== dragFromIndex) {
+                const movedTrack = playlist.splice(dragFromIndex, 1)[0];
+                const insertAt = dropTargetIndex > dragFromIndex ? dropTargetIndex - 1 : dropTargetIndex;
+                playlist.splice(insertAt, 0, movedTrack);
+                if (currentIndex === dragFromIndex) currentIndex = insertAt;
+                else if (currentIndex > dragFromIndex && currentIndex <= insertAt) currentIndex--;
+                else if (currentIndex < dragFromIndex && currentIndex >= insertAt) currentIndex++;
+                renderPlaylist(filter);
+            }
+        });
+
         playlistItemsUl.appendChild(li);
     });
 };
