@@ -1,5 +1,11 @@
 // --- audio-engine.js ---
-const formatTime = (s) => (isNaN(s) || s < 0) ? "00:00" : `${Math.floor(s / 60).toString().padStart(2, '0')}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
+const formatTime = (s) => {
+    if (isNaN(s) || s < 0) return "00:00";
+    if (s === Infinity) return "LIVE";
+    const mins = Math.floor(s / 60);
+    const secs = Math.floor(s % 60);
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
 
 const fetchLyrics = async (artist, title) => {
     if (!artist || !title || artist === "OcaTech Player") return;
@@ -28,30 +34,45 @@ const toggleLyrics = () => {
 
 const searchRadio = async (query) => {
     if (!query || query.length < 2) return;
-    radioResults.innerHTML = `<p style="text-align: center; opacity: 0.5; font-size: 0.85rem; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Worldwide scan...</p>`;
+    radioResults.innerHTML = `<div class="search-empty-state"><i class="fa-solid fa-spinner fa-spin"></i><p>Scanning global servers for "${query}"...</p></div>`;
+    
+    // Using the global DNS load-balancer for better reliability
+    const apiUrl = `https://all.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(query)}&limit=50&hidebroken=true&order=clickcount&reverse=true`;
+    
     try {
-        const res = await fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(query)}?limit=40`);
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error("API Limit");
         const data = await res.json();
         renderRadioResults(data);
     } catch (e) {
-        radioResults.innerHTML = `<p style="text-align: center; color: #ff3b30; font-size: 0.85rem; padding: 20px;">Connection issue. Try again later.</p>`;
+        console.warn("Primary Server Failed, trying backup...", e);
+        try {
+            const backupRes = await fetch(apiUrl.replace("all.api", "de1.api"));
+            const data = await backupRes.json();
+            renderRadioResults(data);
+        } catch (e2) {
+            radioResults.innerHTML = `<div class="search-empty-state"><i class="fa-solid fa-circle-exclamation"></i><p>Connection issue. Use a VPN or check internet.</p></div>`;
+        }
     }
 };
 
 const renderRadioResults = (stations) => {
     radioResults.innerHTML = "";
     if (stations.length === 0) {
-        radioResults.innerHTML = `<p style="text-align: center; opacity: 0.5; font-size: 0.85rem; padding: 20px;">No stations found.</p>`;
+        radioResults.innerHTML = `<div class="search-empty-state"><i class="fa-solid fa-face-frown"></i><p>No stations found for that search.</p></div>`;
         return;
     }
     stations.forEach(s => {
         const div = document.createElement("div");
         div.className = "playlist-item";
         div.style.marginBottom = "8px";
-        div.style.border = "1px solid rgba(255,255,255,0.05)";
+        
+        // Upgrade favicon to https if possible
+        const favicon = s.favicon ? s.favicon.replace("http://", "https://") : "";
+        
         div.innerHTML = `
             <div style="width: 38px; height: 38px; background: rgba(255,255,255,0.05); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; overflow: hidden;">
-                <img src="${s.favicon || ''}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" style="width: 100%; height: 100%; object-fit: cover;">
+                <img src="${favicon}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" style="width: 100%; height: 100%; object-fit: cover;">
                 <i class="fa-solid fa-tower-broadcast" style="display: none; opacity: 0.3;"></i>
             </div>
             <div style="flex: 1; overflow: hidden;">
@@ -69,17 +90,35 @@ const playRadioStream = (station) => {
     if (!audioContext) initVisualizer();
     if (audioContext.state === 'suspended') audioContext.resume();
 
+    // Strategy: Prefer resolved URL, try to upgrade to https
+    let streamUrl = station.url_resolved || station.url;
+    if (streamUrl.startsWith("http://")) {
+        console.log("Upgrading stream to HTTPS for security...");
+        streamUrl = streamUrl.replace("http://", "https://");
+    }
+
     fadeAudioOut(() => {
-        primaryAudio.src = station.url_resolved || station.url;
+        primaryAudio.src = streamUrl;
         fileNameContainer.textContent = station.name;
         artistNameSpan.textContent = "Live from " + station.country;
         artistNameSpan.style.display = "block";
-        coverArtImg.src = station.favicon || '';
+        coverArtImg.src = (station.favicon) ? station.favicon.replace("http://", "https://") : '';
         coverArtImg.style.display = station.favicon ? "block" : "none";
-        currentIndex = -1; // Reset playlist index
+        currentIndex = -1;
         renderPlaylist();
-        fadeAudioIn();
-        toggleSearch(); // auto close search overlay
+        
+        // Use a simpler play attempt for radio streams
+        primaryAudio.play().then(() => {
+            fadeAudioIn();
+            toggleSearch();
+        }).catch(err => {
+            console.warn("HTTPS Play failed, attempting original URL...", err);
+            // Fallback to original URL even if insecure (browser might still block it)
+            primaryAudio.src = station.url_resolved || station.url;
+            primaryAudio.play().catch(e => {
+                alert("This stream is restricted (HTTP). Try a different station.");
+            });
+        });
     });
 };
 
@@ -134,7 +173,7 @@ const setupPlayerListeners = (player) => {
 
     player.addEventListener("timeupdate", () => {
         if (player !== primaryAudio) return;
-        if (player.duration) {
+        if (player.duration && player.duration !== Infinity) {
             progressBar.value = (player.currentTime / player.duration) * 100;
             currentTimeSpan.textContent = formatTime(player.currentTime);
             
@@ -143,6 +182,9 @@ const setupPlayerListeners = (player) => {
                 console.log("Auto-triggering crossfade to next track...");
                 playNext(true); // true means 'isCrossfade'
             }
+        } else if (player.duration === Infinity) {
+            progressBar.value = 100; // Visual "Live" fill
+            currentTimeSpan.textContent = "LIVE";
         }
     });
 
@@ -311,24 +353,25 @@ const removeFromPlaylist = (index) => {
 };
 
 const updateControls = () => { prevBtn.disabled = playlist.length <= 1; nextBtn.disabled = playlist.length <= 1; };
-
 const renderPlaylist = (filter = "") => {
-    playlistItemsUl.innerHTML = "";
+    const targetUl = (typeof searchMode !== 'undefined' && searchMode === "local" && filter) ? localResults : playlistItemsUl;
+    if (!targetUl) return;
+    targetUl.innerHTML = "";
+    
     const filtered = playlist.filter(t => t.name.toLowerCase().includes(filter.toLowerCase()));
     
     if (filtered.length === 0 && playlist.length > 0) {
-        playlistItemsUl.innerHTML = `<li class="playlist-item" style="justify-content: center; opacity: 0.5;">No results found</li>`;
+        targetUl.innerHTML = `<div class="search-empty-state"><i class="fa-solid fa-face-frown"></i><p>No matches found</p></div>`;
         return;
     }
-
+    
     filtered.forEach((t) => {
         const i = playlist.indexOf(t);
         const li = document.createElement("li");
-        li.className = `playlist-item ${i === currentIndex ? 'active' : ''}`;
-        li.setAttribute("role", "button");
-        li.setAttribute("tabindex", "0");
-        li.setAttribute("aria-label", `Play track: ${t.name}`);
+        li.className = "playlist-item" + (i === currentIndex ? " active" : "");
         li.dataset.index = i;
+        li.draggable = true;
+        
         li.innerHTML = `
             <i class="fa-solid fa-grip-lines drag-handle" style="opacity:0.4; cursor:grab; padding: 4px 8px 4px 0; flex-shrink:0;" title="Drag to reorder"></i>
             <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.name}</span>
@@ -337,62 +380,71 @@ const renderPlaylist = (filter = "") => {
                 <i class="fa-solid fa-xmark playlist-item-remove" title="Remove" aria-label="Remove track" role="button" tabindex="0" onclick="event.stopPropagation(); removeFromPlaylist(${i})"></i>
             </div>
         `;
-        li.onclick = (e) => { if (!e.target.classList.contains('drag-handle') && !e.target.classList.contains('playlist-item-remove')) playTrack(i); };
 
-        // --- Touch Drag & Drop ---
+        li.onclick = (e) => { 
+            if (!e.target.classList.contains('drag-handle') && 
+                !e.target.classList.contains('playlist-item-remove')) {
+                playTrack(i);
+                if (filter) toggleSearch(); 
+            }
+        };
         const handle = li.querySelector('.drag-handle');
-        let dragGhost = null;
-        let startY = 0;
-        let dragFromIndex = -1;
-        let dropTargetIndex = -1;
+        if (handle) {
+            let dragGhost = null;
+            let startY = 0;
+            let dragFromIndex = -1;
+            let dropTargetIndex = -1;
 
-        handle.addEventListener('touchstart', (e) => {
-            e.stopPropagation();
-            startY = e.touches[0].clientY;
-            dragFromIndex = parseInt(li.dataset.index);
+            handle.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                startY = e.touches[0].clientY;
+                dragFromIndex = parseInt(li.dataset.index);
 
-            dragGhost = li.cloneNode(true);
-            dragGhost.style.cssText = `position:fixed; z-index:9999; width:${li.offsetWidth}px; left:${li.getBoundingClientRect().left}px; top:${li.getBoundingClientRect().top}px; opacity:0.85; pointer-events:none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); border-radius: 10px; transform: scale(1.03); transition: top 0.05s;`;
-            document.body.appendChild(dragGhost);
-            li.style.opacity = '0.3';
-        }, { passive: true });
+                dragGhost = li.cloneNode(true);
+                dragGhost.style.cssText = `position:fixed; z-index:9999; width:${li.offsetWidth}px; left:${li.getBoundingClientRect().left}px; top:${li.getBoundingClientRect().top}px; opacity:0.85; pointer-events:none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); border-radius: 10px; transform: scale(1.03); transition: top 0.05s;`;
+                document.body.appendChild(dragGhost);
+                li.style.opacity = '0.3';
+            }, { passive: true });
+            
+            handle.addEventListener('touchmove', (e) => {
+                if (!dragGhost) return;
+                const touch = e.touches[0];
+                const dy = touch.clientY - startY;
+                dragGhost.style.top = `${dragGhost.getBoundingClientRect().top + dy}px`;
+                startY = touch.clientY;
 
-        handle.addEventListener('touchmove', (e) => {
-            if (!dragGhost) return;
-            const touch = e.touches[0];
-            const dy = touch.clientY - startY;
-            dragGhost.style.top = `${dragGhost.getBoundingClientRect().top + dy}px`;
-            startY = touch.clientY;
+                const els = document.elementsFromPoint(touch.clientX, touch.clientY);
+                const item = els.find(el => el.classList && el.classList.contains('playlist-item') && el !== dragGhost);
+                
+                document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
+                if (item) {
+                    item.style.borderTop = '2px solid var(--primary-color)';
+                    dropTargetIndex = parseInt(item.dataset.index);
+                } else {
+                    dropTargetIndex = -1;
+                }
+            }, { passive: false });
 
-            // Highlight potential drop target
-            const els = document.elementsFromPoint(touch.clientX, touch.clientY);
-            const target = els.find(el => el.classList.contains('playlist-item') && el !== li);
-            document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
-            if (target) {
-                dropTargetIndex = parseInt(target.dataset.index);
-                target.style.borderTop = '2px solid rgba(0,180,255,0.8)';
-            } else {
-                dropTargetIndex = -1;
-            }
-        }, { passive: true });
+            handle.addEventListener('touchend', () => {
+                if (dragGhost) {
+                    dragGhost.remove();
+                    dragGhost = null;
+                    li.style.opacity = '1';
+                    document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
+                    
+                    if (dropTargetIndex !== -1 && dropTargetIndex !== dragFromIndex) {
+                        const movedItem = playlist.splice(dragFromIndex, 1)[0];
+                        playlist.splice(dropTargetIndex, 0, movedItem);
+                        if (currentIndex === dragFromIndex) currentIndex = dropTargetIndex;
+                        else if (dragFromIndex < currentIndex && dropTargetIndex >= currentIndex) currentIndex--;
+                        else if (dragFromIndex > currentIndex && dropTargetIndex <= currentIndex) currentIndex++;
+                        renderPlaylist();
+                    }
+                }
+            });
+        }
 
-        handle.addEventListener('touchend', () => {
-            if (dragGhost) { dragGhost.remove(); dragGhost = null; }
-            li.style.opacity = '';
-            document.querySelectorAll('.playlist-item').forEach(el => el.style.borderTop = '');
-
-            if (dropTargetIndex !== -1 && dropTargetIndex !== dragFromIndex) {
-                const movedTrack = playlist.splice(dragFromIndex, 1)[0];
-                const insertAt = dropTargetIndex > dragFromIndex ? dropTargetIndex - 1 : dropTargetIndex;
-                playlist.splice(insertAt, 0, movedTrack);
-                if (currentIndex === dragFromIndex) currentIndex = insertAt;
-                else if (currentIndex > dragFromIndex && currentIndex <= insertAt) currentIndex--;
-                else if (currentIndex < dragFromIndex && currentIndex >= insertAt) currentIndex++;
-                renderPlaylist(filter);
-            }
-        });
-
-        playlistItemsUl.appendChild(li);
+        targetUl.appendChild(li);
     });
 };
 

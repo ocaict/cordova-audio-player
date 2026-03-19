@@ -25,6 +25,7 @@ const lyricsOverlay = document.querySelector("#lyrics-overlay");
 const lyricsContent = document.querySelector("#lyrics-content");
 const lyricsLoader = document.querySelector("#lyrics-loader");
 const radioResults = document.querySelector("#radio-results");
+const localResults = document.querySelector("#local-search-results");
 const searchTypeLocalBtn = document.querySelector("#search-type-local");
 const searchTypeRadioBtn = document.querySelector("#search-type-radio");
 
@@ -122,8 +123,9 @@ searchTypeLocalBtn.addEventListener("click", () => {
     searchMode = "local";
     searchTypeLocalBtn.classList.add("active");
     searchTypeRadioBtn.classList.remove("active");
-    searchInput.placeholder = "Search playlist...";
+    searchInput.placeholder = "Search tracks...";
     radioResults.style.display = "none";
+    localResults.style.display = "block";
     renderPlaylist(searchInput.value);
 });
 
@@ -131,7 +133,8 @@ searchTypeRadioBtn.addEventListener("click", () => {
     searchMode = "radio";
     searchTypeRadioBtn.classList.add("active");
     searchTypeLocalBtn.classList.remove("active");
-    searchInput.placeholder = "Station, Genre, or Country...";
+    searchInput.placeholder = "Stations, genres, or country...";
+    localResults.style.display = "none";
     radioResults.style.display = "block";
     if (searchInput.value) searchRadio(searchInput.value);
 });

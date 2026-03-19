@@ -19,7 +19,6 @@
     "cordova-android": "^14.0.1",
     "cordova-browser": "^7.0.0",
     "cordova-plugin-background-mode": "^0.7.3",
-    "cordova-plugin-battery-status": "^2.0.3",
     "cordova-plugin-device": "^3.0.0",
     "cordova-plugin-music-controls2": "^3.0.7",
     "cordova-plugin-splashscreen": "^6.0.1",
@@ -34,7 +33,6 @@
     ],
     "plugins": {
       "cordova-plugin-device": {},
-      "cordova-plugin-battery-status": {},
       "cordova-plugin-statusbar": {},
       "cordova-plugin-splashscreen": {},
       "cordova-plugin-background-mode": {},

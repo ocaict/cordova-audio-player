@@ -89,7 +89,8 @@ const toggleSearch = () => {
         searchOverlay.classList.remove("active");
         searchInput.value = "";
         if (typeof radioResults !== 'undefined') radioResults.style.display = "none";
-        renderPlaylist();
+        if (typeof localResults !== 'undefined') localResults.style.display = "block"; // Reset to local
+        renderPlaylist("");
     }
 };
 
