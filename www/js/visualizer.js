@@ -3,7 +3,7 @@ let audioContext;
 let analyser;
 let source;
 let filters = [];
-let delayNode, feedbackNode, echoGainNode;
+let delayNode, feedbackNode, echoGainNode, masterFadeNode;
 const frequencies = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
 let animationId;
 let visMode = localStorage.getItem("ocatech-vismode") || "bars";
@@ -28,7 +28,9 @@ const initVisualizer = () => {
     });
     
     prevFilter.connect(analyser);
-    analyser.connect(audioContext.destination);
+    masterFadeNode = audioContext.createGain();
+    masterFadeNode.connect(audioContext.destination);
+    analyser.connect(masterFadeNode);
 
     delayNode = audioContext.createDelay();
     feedbackNode = audioContext.createGain();
@@ -42,7 +44,7 @@ const initVisualizer = () => {
     delayNode.connect(feedbackNode);
     feedbackNode.connect(delayNode);
     delayNode.connect(echoGainNode);
-    echoGainNode.connect(audioContext.destination);
+    echoGainNode.connect(masterFadeNode);
 
     analyser.fftSize = 256;
     const draw = () => {

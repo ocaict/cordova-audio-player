@@ -3,6 +3,30 @@ const formatTime = (s) => (isNaN(s) || s < 0) ? "00:00" : `${Math.floor(s / 60).
 let currentArtist = "OcaTech Player";
 let currentCover = "";
 
+const fadeAudioOut = (callback) => {
+    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && audioContext && !audio.paused && audio.src) {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime;
+        masterFadeNode.gain.cancelScheduledValues(now);
+        masterFadeNode.gain.setValueAtTime(masterFadeNode.gain.value, now);
+        masterFadeNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        setTimeout(() => { audio.pause(); if(callback) callback(); }, 300);
+    } else {
+        audio.pause(); if(callback) callback();
+    }
+};
+
+const fadeAudioIn = () => {
+    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && audioContext) {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime;
+        masterFadeNode.gain.cancelScheduledValues(now);
+        masterFadeNode.gain.setValueAtTime(0.01, now);
+        masterFadeNode.gain.exponentialRampToValueAtTime(1, now + 0.5);
+    }
+    audio.play().catch(e => console.log(e));
+};
+
 const setupFallbackAudio = () => {
     if (!fallbackAudio) {
         fallbackAudio = new Audio();
@@ -37,9 +61,18 @@ const playTrack = (index) => {
     if (audioContext.state === 'suspended') audioContext.resume();
 
     currentIndex = index; const track = playlist[index];
-    const old = currentObjectURL; currentObjectURL = URL.createObjectURL(track.file);
-    audio.src = currentObjectURL; audio.play().catch(e => console.log(e));
-    if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    
+    const executeSwitch = () => {
+        const old = currentObjectURL; currentObjectURL = URL.createObjectURL(track.file);
+        audio.src = currentObjectURL; fadeAudioIn();
+        if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    };
+
+    if (typeof masterFadeNode !== 'undefined' && masterFadeNode && !audio.paused && audio.src) {
+        fadeAudioOut(() => executeSwitch());
+    } else {
+        executeSwitch();
+    }
     
     if (!recentlyPlayed.includes(track.name)) {
         recentlyPlayed.unshift(track.name);
@@ -55,8 +88,8 @@ const playTrack = (index) => {
     
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: "OcaTech Player" });
-        navigator.mediaSession.setActionHandler('play', () => audio.play());
-        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+        navigator.mediaSession.setActionHandler('play', () => fadeAudioIn());
+        navigator.mediaSession.setActionHandler('pause', () => fadeAudioOut());
         navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
         navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
     }
@@ -196,10 +229,10 @@ const updateMusicControls = (isPlaying) => {
             switch(message) {
                 case 'music-controls-next': playNext(); break;
                 case 'music-controls-previous': playPrev(); break;
-                case 'music-controls-pause': tgt.pause(); break;
-                case 'music-controls-play': tgt.play(); break;
-                case 'music-controls-destroy': tgt.pause(); MusicControls.destroy(); break;
-                case 'music-controls-media-button-play-pause': tgt.paused ? tgt.play() : tgt.pause(); break;
+                case 'music-controls-pause': (tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut(); break;
+                case 'music-controls-play': (tgt === fallbackAudio) ? tgt.play() : fadeAudioIn(); break;
+                case 'music-controls-destroy': (tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut(); MusicControls.destroy(); break;
+                case 'music-controls-media-button-play-pause': tgt.paused ? ((tgt === fallbackAudio) ? tgt.play() : fadeAudioIn()) : ((tgt === fallbackAudio) ? tgt.pause() : fadeAudioOut()); break;
             }
         });
         MusicControls.listen();

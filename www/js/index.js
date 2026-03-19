@@ -258,12 +258,17 @@ playPauseBtn.addEventListener("click", () => {
         if (audioContext.state === 'suspended') audioContext.resume();
     }
     const tgt = isFallback ? fallbackAudio : audio;
-    tgt.paused ? tgt.play() : tgt.pause();
+    if (tgt.paused) {
+        (isFallback) ? tgt.play() : fadeAudioIn();
+    } else {
+        (isFallback) ? tgt.pause() : fadeAudioOut();
+    }
 });
 
 stopBtn.addEventListener("click", () => { 
-    const tgt = (fallbackAudio && fallbackAudio.src) ? fallbackAudio : audio;
-    tgt.currentTime = 0; tgt.pause(); 
+    const isFallback = (fallbackAudio && fallbackAudio.src);
+    if (isFallback) { fallbackAudio.currentTime = 0; fallbackAudio.pause(); }
+    else { fadeAudioOut(() => { audio.currentTime = 0; }); }
 });
 prevBtn.addEventListener("click", playPrev);
 nextBtn.addEventListener("click", playNext);

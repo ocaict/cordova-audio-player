@@ -54,7 +54,7 @@
 - [x] Allow the users to switch from the currently built standard Linear Bar visualizer to an Oscilloscope Waveform format, or a Circular/Radial Burst visualization! 
 
 ## 12. Soft Audio Fade Transitions
-- [ ] Currently, when pausing or skipping a song, it executes a harsh cut. Since we have a fully developed `WebAudio` graph, execute a 500ms `gainNode.exponentialRampToValueAtTime` to softly fade out the volume to zero, and gently fade the incoming track back in.
+- [x] Currently, when pausing or skipping a song, it executes a harsh cut. Since we have a fully developed `WebAudio` graph, execute a 500ms `gainNode.exponentialRampToValueAtTime` to softly fade out the volume to zero, and gently fade the incoming track back in.
 
 ## 13. Playlist Drag & Drop Real-time Reordering
 - [ ] Allow the user to physically drag items around the `.playlist` element queue so they can customize which song plays next dynamically. Use HTML5 Touch drag integrations or a lightweight library perfectly suited for `mobile`.
