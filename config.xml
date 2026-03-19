@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <widget id="com.ocatech.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
-  <name>Ocatech Media</name>
+  <name>OcaTech Media</name>
   <description>OcaTech Media Player</description>
   <author email="ocatestemail@gmail.com" href="https://ocatech.com">
     OcaTech Ltd
@@ -9,18 +9,26 @@
   <allow-intent href="http://*/*" />
   <allow-intent href="https://*/*" />
 
-  <!-- Add Icon -->
   <platform name="android">
-  
-    <preference name="StatusBarOverlaysWebView" value="false" />
-    <preference name="StatusBarBackgroundColor" value="#000000" />
-    <preference name="Fullscreen" value="false" />
-    <preference name="Orientation" value="portrait" />
-    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/screen/android/splash.png" />
-    <preference name="AndroidWindowSplashScreenBackground" value="#000000" />
-    <preference name="SplashScreenDelay" value="2000" />
+    <!-- App Icons (all densities) -->
+    <icon src="res/icon/android/icon-48.png"   density="mdpi" />
+    <icon src="res/icon/android/icon-72.png"   density="hdpi" />
+    <icon src="res/icon/android/icon-96.png"   density="xhdpi" />
+    <icon src="res/icon/android/icon-144.png"  density="xxhdpi" />
+    <icon src="res/icon/android/icon-192.png"  density="xxxhdpi" />
+
+    <!-- Splash Screen (Android 12+ style: centered icon on solid background) -->
+    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/screen/android/splash-icon.png" />
+    <preference name="AndroidWindowSplashScreenBackground"   value="#030712" />
+    <preference name="SplashScreenDelay"     value="2000" />
     <preference name="FadeSplashScreenDuration" value="500" />
-    <preference name="AutoHideSplashScreen" value="true" />
+    <preference name="AutoHideSplashScreen"  value="true" />
+
+    <!-- UI / Status bar -->
+    <preference name="StatusBarOverlaysWebView"   value="false" />
+    <preference name="StatusBarBackgroundColor"   value="#030712" />
+    <preference name="Fullscreen"                 value="false" />
+    <preference name="Orientation"               value="portrait" />
   </platform>
 
 </widget>

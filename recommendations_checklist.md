@@ -58,3 +58,31 @@
 
 ## 13. Playlist Drag & Drop Real-time Reordering
 - [x] Allow the user to physically drag items around the `.playlist` element queue so they can customize which song plays next dynamically. Use HTML5 Touch drag integrations or a lightweight library perfectly suited for `mobile`.
+
+---
+# Phase 3: Advanced Features & Connectivity
+
+## 14. Online Radio Directory
+- [ ] Integrate the free `radio-browser.info` public API to let users browse and search thousands of live global radio stations by genre, country, or name.
+- [ ] Add a dedicated "Radio" tab in the bottom navigation that shows the directory.
+- [ ] Allow users to save favorite stations to a `Favorites` list persisted in `localStorage`.
+
+## 15. Crossfade Between Tracks
+- [ ] When a track is nearing its end (e.g., last 5 seconds), start fading in the next track simultaneously using a second `<audio>` element.
+- [ ] Add a "Crossfade Duration" slider (0–10 seconds) in the Audio Effects modal so the user can tune the blend.
+
+## 16. Native Android Share Sheet
+- [ ] Install `cordova-plugin-x-socialsharing` to enable the native Android share sheet.
+- [ ] Add a "Share" button on the now-playing screen that lets users share the current track name and artist via any installed app (WhatsApp, Twitter, etc).
+
+## 17. Scheduled Wake-Up Alarm
+- [ ] Use `cordova-plugin-local-notification` to schedule a native Android alarm notification.
+- [ ] Add an "Alarm" mode to the Sleep Timer modal — instead of just fading out, allow the user to set a future time for the app to wake and start playing the current playlist.
+
+## 18. Playlist Import / Export (`.m3u`)
+- [ ] Allow users to export their current playlist as a standard `.m3u` playlist file.
+- [ ] Allow importing an `.m3u` file to automatically populate the playlist with its tracks (if the files exist on the device).
+
+## 19. Lyrics Display
+- [ ] Integrate a free lyrics API (e.g., `lyrics.ovh`) to fetch song lyrics using the parsed ID3 Artist and Title metadata.
+- [ ] Show a scrollable lyrics overlay on the now-playing screen with a swipe-up gesture to reveal it.
